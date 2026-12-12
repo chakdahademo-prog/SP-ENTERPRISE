@@ -17,8 +17,11 @@
     <!-- QRCode.js Generator -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     
-    <!-- MQTT.js for Reliable Cross-Network Cloud Relay (Jio/Airtel/Vi/Broadband) -->
+    <!-- MQTT.js for Reliable Cross-Network Cloud Relay -->
     <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+
+    <!-- PeerJS for Direct Mobile-to-PC WebRTC Transfer -->
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 
     <!-- JSZip for Bulk Download -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -31,7 +34,6 @@
         .bengali {
             font-family: 'Hind Siliguri', 'Inter', sans-serif;
         }
-        /* Print Styling for Shop QR Poster */
         @media print {
             body * { visibility: hidden; }
             #print-poster-area, #print-poster-area * { visibility: visible; }
@@ -329,12 +331,19 @@
 
         let mqttClient = null;
         let mqttConnected = false;
+        let peerInstance = null;
+        let peerReady = false;
         let isSandboxedPreview = false;
         let receivedAcks = new Set();
 
         // =========================================================================
-        // 2. SESSION, QR CODE GENERATION, COPY LINK & PRINT POSTER
+        // 2. SESSION & URL ROUTING
         // =========================================================================
+        function detectSandboxedPreview() {
+            const href = window.location.href || '';
+            return href.startsWith('about:') || href.startsWith('blob:') || window.location.protocol === 'file:';
+        }
+
         function initSession() {
             const params = new URLSearchParams(window.location.search);
             const urlSession = params.get('session');
@@ -353,8 +362,8 @@
                 }
             }
 
-            const disp = document.getElementById('session-id-display');
-            if (disp) disp.textContent = sessionId;
+            const displayEl = document.getElementById('session-id-display');
+            if (displayEl) displayEl.textContent = sessionId;
 
             if (urlMode === 'customer' || urlSession) {
                 switchMode('customer');
@@ -372,34 +381,34 @@
 
         function renderQRCodes() {
             const uploadUrl = getCustomerUploadUrl();
+            const shopQrBox = document.getElementById('shop-qr-container');
+            const posterQrBox = document.getElementById('poster-qr-container');
 
-            const shopQrEl = document.getElementById('shop-qr-container');
-            if (shopQrEl && typeof QRCode !== 'undefined') {
-                shopQrEl.innerHTML = '';
-                new QRCode(shopQrEl, {
+            if (shopQrBox && typeof QRCode !== 'undefined') {
+                shopQrBox.innerHTML = '';
+                new QRCode(shopQrBox, {
                     text: uploadUrl,
-                    width: 196,
-                    height: 196,
+                    width: 190,
+                    height: 190,
                     colorDark: '#0f172a',
                     colorLight: '#ffffff',
                     correctLevel: QRCode.CorrectLevel.M
                 });
             }
 
-            const posterQrEl = document.getElementById('poster-qr-container');
-            const posterLabel = document.getElementById('poster-session-label');
-            if (posterQrEl && typeof QRCode !== 'undefined') {
-                posterQrEl.innerHTML = '';
-                new QRCode(posterQrEl, {
+            if (posterQrBox && typeof QRCode !== 'undefined') {
+                posterQrBox.innerHTML = '';
+                new QRCode(posterQrBox, {
                     text: uploadUrl,
                     width: 260,
                     height: 260,
-                    colorDark: '#000000',
+                    colorDark: '#0f172a',
                     colorLight: '#ffffff',
-                    correctLevel: QRCode.CorrectLevel.H
+                    correctLevel: QRCode.CorrectLevel.M
                 });
+                const labelEl = document.getElementById('poster-session-label');
+                if (labelEl) labelEl.textContent = `Session ID: ${sessionId}`;
             }
-            if (posterLabel) posterLabel.textContent = `SHOP ID: ${sessionId}`;
         }
 
         function regenerateSession() {
@@ -411,6 +420,11 @@
             if (mqttClient) {
                 try { mqttClient.end(true); } catch (e) {}
             }
+            if (peerInstance) {
+                try { peerInstance.destroy(); } catch (e) {}
+            }
+            mqttConnected = false;
+            peerReady = false;
             connectCloudRelay();
             showToast('নতুন সেশন ও QR কোড তৈরি হয়েছে!', 'info');
         }
@@ -427,31 +441,28 @@
         }
 
         function printPoster() {
-            renderQRCodes();
             window.print();
         }
 
-        // =========================================================================
-        // 3. MODE SWITCHER & SOUND TOGGLE
-        // =========================================================================
         function switchMode(mode) {
             currentMode = mode;
             const pcView = document.getElementById('pc-dashboard-view');
             const custView = document.getElementById('customer-mobile-view');
-            const tabPc = document.getElementById('tab-pc-btn');
-            const tabCust = document.getElementById('tab-customer-btn');
+            const pcBtn = document.getElementById('tab-pc-btn');
+            const custBtn = document.getElementById('tab-customer-btn');
 
             if (mode === 'pc') {
                 pcView.classList.remove('hidden');
                 custView.classList.add('hidden');
-                tabPc.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-xs transition';
-                tabCust.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+                pcBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-xs transition';
+                custBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
             } else {
                 pcView.classList.add('hidden');
                 custView.classList.remove('hidden');
-                tabCust.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-xs transition';
-                tabPc.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+                custBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-xs transition';
+                pcBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
             }
+            if (window.lucide) lucide.createIcons();
         }
 
         function toggleSound() {
@@ -460,10 +471,10 @@
             if (!btn) return;
             if (soundEnabled) {
                 btn.className = 'hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition';
-                btn.innerHTML = `<i data-lucide="volume-2" class="w-4 h-4"></i><span>Sound On</span>`;
+                btn.innerHTML = '<i data-lucide="volume-2" class="w-4 h-4"></i><span>Sound On</span>';
             } else {
                 btn.className = 'hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200 hover:bg-slate-200 transition';
-                btn.innerHTML = `<i data-lucide="volume-x" class="w-4 h-4"></i><span>Muted</span>`;
+                btn.innerHTML = '<i data-lucide="volume-x" class="w-4 h-4"></i><span>Muted</span>';
             }
             if (window.lucide) lucide.createIcons();
         }
@@ -477,67 +488,19 @@
                 const gain = ctx.createGain();
                 osc.type = 'sine';
                 osc.frequency.setValueAtTime(880, ctx.currentTime);
-                osc.frequency.setValueAtTime(1174.66, ctx.currentTime + 0.12);
+                osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.15);
                 gain.gain.setValueAtTime(0.15, ctx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
                 osc.connect(gain);
                 gain.connect(ctx.destination);
                 osc.start();
-                osc.stop(ctx.currentTime + 0.45);
+                osc.stop(ctx.currentTime + 0.4);
             } catch (e) {}
         }
 
         // =========================================================================
-        // 4. CLOUD MQTT RELAY ENGINE (CROSS-NETWORK MOBILE DATA <-> PC)
+        // 3. DUAL-ENGINE CLOUD RELAY (PEERJS WEBRTC + MULTI-BROKER MQTT)
         // =========================================================================
-        function detectSandboxedPreview() {
-            const href = window.location.href || '';
-            const host = window.location.hostname || '';
-            if (host.includes('github.io') || host.includes('netlify.app') || host.includes('vercel.app')) {
-                return false;
-            }
-            return href.startsWith('about:') || href.startsWith('blob:') || window.location.protocol === 'file:';
-        }
-
-        function updateConnectionUI(state) {
-            const pcDot = document.getElementById('receiver-dot');
-            const pcBadge = document.getElementById('receiver-badge-text');
-            const pcBanner = document.getElementById('connection-banner');
-
-            const mobPill = document.getElementById('mobile-conn-pill');
-            const mobDot = document.getElementById('mobile-conn-dot');
-            const mobText = document.getElementById('mobile-conn-text');
-
-            if (state === 'sandbox') {
-                if (pcDot) pcDot.className = 'w-2.5 h-2.5 rounded-full bg-blue-500';
-                if (pcBadge) pcBadge.textContent = 'PREVIEW TEST MODE';
-                if (pcBanner) {
-                    pcBanner.className = 'mt-4 px-4 py-2.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 text-xs font-medium flex items-center gap-2 bengali';
-                    pcBanner.innerHTML = `<i data-lucide="info" class="w-4 h-4 shrink-0"></i><span>প্রিভিউ মোড চলছে: এখানে Customer View ট্যাবে টেস্ট করতে পারবেন। মোবাইল থেকে স্ক্যান করতে GitHub Pages লিঙ্ক ব্যবহার করুন।</span>`;
-                }
-                if (mobPill) mobPill.className = 'mt-3 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/25 border border-emerald-300/40 text-white text-xs font-semibold bengali';
-                if (mobDot) mobDot.className = 'w-2 h-2 rounded-full bg-emerald-300';
-                if (mobText) mobText.textContent = '✓ লোকাল টেস্ট মোড সক্রিয়';
-            } else if (state === 'connected') {
-                if (pcDot) pcDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping';
-                if (pcBadge) pcBadge.textContent = 'LIVE SHOP RECEIVER';
-                if (pcBanner) {
-                    pcBanner.className = 'mt-4 px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center gap-2 bengali';
-                    pcBanner.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0"></i><span>Live Cloud + Chunked Receiver Active! মোবাইল ডেটা বা Wi-Fi থেকে স্ক্যান করলেই ফাইল চলে আসবে।</span>`;
-                }
-                if (mobPill) mobPill.className = 'mt-3 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/25 border border-emerald-300/40 text-white text-xs font-semibold bengali';
-                if (mobDot) mobDot.className = 'w-2 h-2 rounded-full bg-emerald-300';
-                if (mobText) mobText.textContent = '✓ সার্ভারের সাথে যুক্ত হয়েছে (Ready)';
-            } else {
-                if (pcDot) pcDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
-                if (pcBadge) pcBadge.textContent = 'CONNECTING RECEIVER...';
-                if (mobPill) mobPill.className = 'mt-3 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/20 border border-amber-300/40 text-amber-100 text-xs font-semibold bengali';
-                if (mobDot) mobDot.className = 'w-2 h-2 rounded-full bg-amber-300 animate-ping';
-                if (mobText) mobText.textContent = 'সার্ভারের সাথে যুক্ত হচ্ছে...';
-            }
-            if (window.lucide) lucide.createIcons();
-        }
-
         function connectCloudRelay(brokerIndex = 0) {
             isSandboxedPreview = detectSandboxedPreview();
             if (isSandboxedPreview) {
@@ -546,8 +509,12 @@
                 return;
             }
 
+            // 1. Start Direct WebRTC PeerJS Receiver (PC) or Sender (Mobile)
+            initDirectPeerRelay();
+
+            // 2. Start Cloud MQTT Relay as Dual-Backup
             if (typeof mqtt === 'undefined') {
-                updateConnectionUI('connecting');
+                if (!peerReady) updateConnectionUI('connecting');
                 return;
             }
 
@@ -589,22 +556,119 @@
 
                 mqttClient.on('error', () => {
                     mqttConnected = false;
-                    updateConnectionUI('connecting');
+                    if (!peerReady) updateConnectionUI('connecting');
                 });
 
                 mqttClient.on('offline', () => {
                     mqttConnected = false;
-                    updateConnectionUI('connecting');
+                    if (!peerReady) updateConnectionUI('connecting');
                 });
             } catch (e) {
                 console.warn('MQTT init fallback:', e);
-                isSandboxedPreview = true;
-                updateConnectionUI('sandbox');
+                if (!peerReady) updateConnectionUI('connecting');
             }
         }
 
+        function initDirectPeerRelay() {
+            if (typeof Peer === 'undefined') return;
+            try {
+                const pcPeerId = `narur-shop-${sessionId.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
+                if (currentMode === 'pc') {
+                    peerInstance = new Peer(pcPeerId, { debug: 0 });
+                    peerInstance.on('open', () => {
+                        peerReady = true;
+                        updateConnectionUI('connected');
+                    });
+                    peerInstance.on('connection', (conn) => {
+                        conn.on('data', (data) => {
+                            if (data && data.fullFile) {
+                                handleIncomingFullFile(data.fullFile);
+                                conn.send({ ackId: data.fullFile.id });
+                            }
+                        });
+                    });
+                } else {
+                    peerInstance = new Peer({ debug: 0 });
+                    peerInstance.on('open', () => {
+                        peerReady = true;
+                        updateConnectionUI('connected');
+                    });
+                }
+            } catch (err) {
+                console.warn('PeerJS init skipped:', err);
+            }
+        }
+
+        function sendViaDirectPeer(fileObj) {
+            return new Promise((resolve) => {
+                if (!peerInstance || !peerReady || typeof Peer === 'undefined') {
+                    resolve(false);
+                    return;
+                }
+                const pcPeerId = `narur-shop-${sessionId.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
+                let done = false;
+                const timer = setTimeout(() => {
+                    if (!done) { done = true; resolve(false); }
+                }, 6500);
+
+                try {
+                    const conn = peerInstance.connect(pcPeerId, { reliable: true });
+                    conn.on('open', () => {
+                        conn.send({ fullFile: fileObj });
+                    });
+                    conn.on('data', (resp) => {
+                        if (resp && resp.ackId === fileObj.id && !done) {
+                            done = true;
+                            clearTimeout(timer);
+                            try { conn.close(); } catch (e) {}
+                            resolve(true);
+                        }
+                    });
+                    conn.on('error', () => {
+                        if (!done) { done = true; clearTimeout(timer); resolve(false); }
+                    });
+                } catch (e) {
+                    if (!done) { done = true; clearTimeout(timer); resolve(false); }
+                }
+            });
+        }
+
+        function updateConnectionUI(status) {
+            const dot = document.getElementById('receiver-dot');
+            const badgeText = document.getElementById('receiver-badge-text');
+            const banner = document.getElementById('connection-banner');
+            const mobilePill = document.getElementById('mobile-conn-pill');
+            const mobileDot = document.getElementById('mobile-conn-dot');
+            const mobileText = document.getElementById('mobile-conn-text');
+
+            if (status === 'connected') {
+                if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping';
+                if (badgeText) badgeText.textContent = 'LIVE SHOP RECEIVER';
+                if (banner) {
+                    banner.className = 'mt-4 px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center gap-2 bengali';
+                    banner.innerHTML = '<i data-lucide="check-circle" class="w-4 h-4 text-emerald-600 shrink-0"></i><span>Live Direct P2P + Cloud Receiver Active! মোবাইল ডেটা বা Wi-Fi থেকে স্ক্যান করলেই ফাইল চলে আসবে।</span>';
+                }
+                if (mobilePill) mobilePill.className = 'mt-3 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/25 border border-emerald-300/50 text-white text-xs font-semibold bengali';
+                if (mobileDot) mobileDot.className = 'w-2 h-2 rounded-full bg-emerald-300';
+                if (mobileText) mobileText.textContent = '✓ সার্ভারের সাথে যুক্ত হয়েছে (Ready)';
+            } else if (status === 'sandbox') {
+                if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-blue-500';
+                if (badgeText) badgeText.textContent = 'PREVIEW TEST MODE';
+                if (banner) {
+                    banner.className = 'mt-4 px-4 py-2.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 text-xs font-medium flex items-center gap-2 bengali';
+                    banner.innerHTML = '<i data-lucide="info" class="w-4 h-4 text-blue-600 shrink-0"></i><span>প্রিভিউ মোড চলছে: এখানে Customer View ট্যাবে টেস্ট করতে পারবেন। মোবাইল থেকে স্ক্যান করতে GitHub Pages-এ ওপেন করুন।</span>';
+                }
+                if (mobileText) mobileText.textContent = '✓ লোকাল প্রিভিউ মোড রেডি';
+            } else {
+                if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
+                if (badgeText) badgeText.textContent = 'CONNECTING RECEIVER...';
+                if (mobileText) mobileText.textContent = 'সার্ভারের সাথে যুক্ত হচ্ছে...';
+            }
+            if (window.lucide) lucide.createIcons();
+        }
+
         // =========================================================================
-        // 5. CUSTOMER MOBILE UPLOAD & CHUNKED SENDER WITH ACK
+        // 4. CUSTOMER UPLOAD HANDLERS (MOBILE / CUSTOMER VIEW)
         // =========================================================================
         function setupCustomerUploadHandlers() {
             const fileInput = document.getElementById('mobile-file-input');
@@ -613,12 +677,12 @@
             if (fileInput) {
                 fileInput.addEventListener('change', (e) => {
                     const files = Array.from(e.target.files || []);
-                    for (const file of files) {
-                        if (file.size > 15 * 1024 * 1024) {
-                            showToast(`"${file.name}" ১৫MB-এর চেয়ে বড়!`, 'error');
+                    for (const f of files) {
+                        if (f.size > 15 * 1024 * 1024) {
+                            showToast(`${f.name} ফাইলটি 15MB-এর বড়!`, 'error');
                             continue;
                         }
-                        selectedFiles.push(file);
+                        selectedFiles.push(f);
                     }
                     renderSelectedFilesList();
                 });
@@ -629,7 +693,7 @@
                     e.preventDefault();
 
                     if (selectedFiles.length === 0) {
-                        showToast('দয়া করে অন্তত ১টি ছবি বা ডকুমেন্ট সিলেক্ট করুন!', 'error');
+                        showToast('অনুগ্রহ করে অন্তত একটি ছবি বা ডকুমেন্ট সিলেক্ট করুন!', 'error');
                         return;
                     }
 
@@ -642,16 +706,18 @@
                     sendBtn.disabled = true;
                     sendBtn.classList.add('opacity-60', 'cursor-not-allowed');
                     progressWrap.classList.remove('hidden');
+                    progressBar.style.width = '10%';
+                    percentText.textContent = '10%';
 
                     // Auto-wait up to 6 seconds if server is still connecting
-                    if (!isSandboxedPreview && !mqttConnected) {
+                    if (!isSandboxedPreview && !mqttConnected && !peerReady) {
                         statusText.textContent = 'সার্ভারের সাথে যুক্ত হচ্ছে, একটু অপেক্ষা করুন...';
                         let waitTicks = 0;
-                        while (!mqttConnected && waitTicks < 20) {
+                        while (!mqttConnected && !peerReady && waitTicks < 20) {
                             await new Promise(r => setTimeout(r, 300));
                             waitTicks++;
                         }
-                        if (!mqttConnected) {
+                        if (!mqttConnected && !peerReady) {
                             showToast('সার্ভার কানেক্ট হয়নি! ইন্টারনেট চেক করে পেজ রিফ্রেশ করুন।', 'error');
                             sendBtn.disabled = false;
                             sendBtn.classList.remove('opacity-60', 'cursor-not-allowed');
@@ -671,8 +737,38 @@
                             
                             const dataUrl = await prepareFileDataUrl(file);
                             const fileTransferId = 'doc_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
-                            
-                            const CHUNK_SIZE = 16000;
+                            const filePayload = {
+                                id: fileTransferId,
+                                name: file.name,
+                                type: file.type || 'application/octet-stream',
+                                size: file.size,
+                                customerName: customerName,
+                                note: customerNote,
+                                timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                                dataUrl: dataUrl
+                            };
+
+                            if (isSandboxedPreview) {
+                                handleIncomingFullFile(filePayload);
+                                progressBar.style.width = '100%';
+                                percentText.textContent = '100%';
+                                continue;
+                            }
+
+                            // Step A: Try Direct WebRTC P2P first (fastest, bypasses mobile data broker blocks)
+                            statusText.textContent = `সরাসরি PC-তে পাঠানো হচ্ছে (${fIdx + 1}/${selectedFiles.length})...`;
+                            progressBar.style.width = '45%';
+                            percentText.textContent = '45%';
+
+                            const sentDirect = await sendViaDirectPeer(filePayload);
+                            if (sentDirect) {
+                                progressBar.style.width = '100%';
+                                percentText.textContent = '100%';
+                                continue;
+                            }
+
+                            // Step B: Fallback to Chunked Cloud MQTT Relay
+                            const CHUNK_SIZE = 14000;
                             const totalChunks = Math.ceil(dataUrl.length / CHUNK_SIZE);
 
                             for (let c = 0; c < totalChunks; c++) {
@@ -686,28 +782,26 @@
                                     size: file.size,
                                     customerName: customerName,
                                     note: customerNote,
-                                    timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                                    timestamp: filePayload.timestamp,
                                     data: chunkData
                                 };
 
                                 if (mqttClient && mqttConnected) {
                                     mqttClient.publish(topic, JSON.stringify(packet), { qos: 1 });
-                                } else if (isSandboxedPreview) {
-                                    handleIncomingPayload(packet);
                                 } else {
-                                    throw new Error('PC সার্ভারের সাথে সংযোগ বিচ্ছিন্ন হয়েছে।');
+                                    throw new Error('PC অনলাইনে নেই! দয়া করে PC-র পেজ রিফ্রেশ করে নতুন QR স্ক্যান করুন।');
                                 }
 
                                 const overallPct = Math.round(((fIdx + (c + 1) / totalChunks) / selectedFiles.length) * 95);
                                 progressBar.style.width = `${overallPct}%`;
                                 percentText.textContent = `${overallPct}%`;
-                                statusText.textContent = `পাঠানো হচ্ছে (${fIdx + 1}/${selectedFiles.length}): ${overallPct}%`;
+                                statusText.textContent = `ক্লাউড রিলে দিয়ে যাচ্ছে (${fIdx + 1}/${selectedFiles.length}): ${overallPct}%`;
 
                                 await new Promise(r => setTimeout(r, 85));
                             }
 
-                            // Wait for PC Delivery Confirmation (ACK) if on live network
-                            if (!isSandboxedPreview && mqttClient && mqttConnected) {
+                            // Wait for PC Delivery Confirmation (ACK)
+                            if (mqttClient && mqttConnected) {
                                 statusText.textContent = 'PC রিসিভ কনফার্মেশনের জন্য অপেক্ষা করা হচ্ছে...';
                                 let ackWait = 0;
                                 while (!receivedAcks.has(fileTransferId) && ackWait < 20) {
@@ -715,7 +809,7 @@
                                     ackWait++;
                                 }
                                 if (!receivedAcks.has(fileTransferId)) {
-                                    throw new Error('PC-তে ফাইল পৌঁছায়নি! দয়া করে PC-র পেজটি রিফ্রেশ করে আবার QR স্ক্যান করুন।');
+                                    throw new Error('PC-তে ফাইল পৌঁছায়নি! PC ও মোবাইলের Session ID মিলছে কি না দেখুন।');
                                 }
                             }
                             progressBar.style.width = '100%';
@@ -744,7 +838,6 @@
                 reader.onerror = reject;
                 reader.onload = () => {
                     const rawUrl = reader.result;
-                    // Compress large camera photos (> 350KB) to crisp print-quality JPEG (max 1600px) for instant mobile transfer
                     if (file.type && file.type.startsWith('image/') && file.size > 350 * 1024 && file.type !== 'image/gif') {
                         const img = new Image();
                         img.onload = () => {
@@ -817,8 +910,17 @@
         }
 
         // =========================================================================
-        // 6. PC DASHBOARD RECEIVER & DOCUMENT LIST RENDERER
+        // 5. PC DASHBOARD RECEIVER & DOCUMENT LIST RENDERER
         // =========================================================================
+        function handleIncomingFullFile(newDoc) {
+            if (!newDoc || !newDoc.id) return;
+            if (receivedDocs.some(d => d.id === newDoc.id)) return;
+            receivedDocs.unshift(newDoc);
+            renderReceivedDocuments();
+            playNotificationChime();
+            showToast(`নতুন ফাইল এসেছে: ${newDoc.name}`, 'success');
+        }
+
         function handleIncomingPayload(packet) {
             if (!packet || !packet.transferId) return;
             if (receivedDocs.some(d => d.id === packet.transferId)) return;
@@ -841,13 +943,12 @@
                 const fullDataUrl = entry.chunks.join('');
                 delete incomingChunks[packet.transferId];
 
-                // Send Delivery ACK back to customer's phone
                 if (mqttClient && mqttConnected) {
                     const ackTopic = `narur_cybercafe/v2/${sessionId}/docs/ack`;
                     mqttClient.publish(ackTopic, JSON.stringify({ ackId: packet.transferId }), { qos: 0 });
                 }
 
-                const newDoc = {
+                handleIncomingFullFile({
                     id: packet.transferId,
                     name: packet.name,
                     type: packet.type,
@@ -856,12 +957,7 @@
                     note: packet.note,
                     timestamp: packet.timestamp,
                     dataUrl: fullDataUrl
-                };
-
-                receivedDocs.unshift(newDoc);
-                renderReceivedDocuments();
-                playNotificationChime();
-                showToast(`নতুন ফাইল এসেছে: ${newDoc.name}`, 'success');
+                });
             }
         }
 
@@ -937,7 +1033,7 @@
         }
 
         // =========================================================================
-        // 7. PREVIEW, PRINT, DOWNLOAD & ZIP UTILITIES
+        // 6. PREVIEW, PRINT, DOWNLOAD & ZIP UTILITIES
         // =========================================================================
         function openPreviewModal(idx) {
             const doc = receivedDocs[idx];
@@ -1027,7 +1123,7 @@
         }
 
         // =========================================================================
-        // 8. HELPERS & INITIALIZATION
+        // 7. HELPERS & INITIALIZATION
         // =========================================================================
         function formatBytes(bytes) {
             if (!bytes) return '0 B';
