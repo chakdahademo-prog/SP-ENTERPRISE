@@ -334,7 +334,242 @@
 
         // =========================================================================
         // 2. SESSION, QR CODE GENERATION, COPY LINK & PRINT POSTER
-// ... existing code ... -->
+        // =========================================================================
+        function initSession() {
+            const params = new URLSearchParams(window.location.search);
+            const urlSession = params.get('session');
+            const urlMode = params.get('mode');
+
+            if (urlSession) {
+                sessionId = urlSession.toUpperCase();
+            } else {
+                const saved = localStorage.getItem('narur_shop_session_id');
+                if (saved) {
+                    sessionId = saved;
+                } else {
+                    const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
+                    sessionId = `NARUR-${rand}`;
+                    localStorage.setItem('narur_shop_session_id', sessionId);
+                }
+            }
+
+            const disp = document.getElementById('session-id-display');
+            if (disp) disp.textContent = sessionId;
+
+            if (urlMode === 'customer' || urlSession) {
+                switchMode('customer');
+            } else {
+                switchMode('pc');
+            }
+
+            renderQRCodes();
+        }
+
+        function getCustomerUploadUrl() {
+            const baseUrl = window.location.href.split('?')[0].split('#')[0];
+            return `${baseUrl}?mode=customer&session=${encodeURIComponent(sessionId)}`;
+        }
+
+        function renderQRCodes() {
+            const uploadUrl = getCustomerUploadUrl();
+
+            const shopQrEl = document.getElementById('shop-qr-container');
+            if (shopQrEl && typeof QRCode !== 'undefined') {
+                shopQrEl.innerHTML = '';
+                new QRCode(shopQrEl, {
+                    text: uploadUrl,
+                    width: 196,
+                    height: 196,
+                    colorDark: '#0f172a',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+            }
+
+            const posterQrEl = document.getElementById('poster-qr-container');
+            const posterLabel = document.getElementById('poster-session-label');
+            if (posterQrEl && typeof QRCode !== 'undefined') {
+                posterQrEl.innerHTML = '';
+                new QRCode(posterQrEl, {
+                    text: uploadUrl,
+                    width: 260,
+                    height: 260,
+                    colorDark: '#000000',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.H
+                });
+            }
+            if (posterLabel) posterLabel.textContent = `SHOP ID: ${sessionId}`;
+        }
+
+        function regenerateSession() {
+            const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
+            sessionId = `NARUR-${rand}`;
+            localStorage.setItem('narur_shop_session_id', sessionId);
+            document.getElementById('session-id-display').textContent = sessionId;
+            renderQRCodes();
+            if (mqttClient) {
+                try { mqttClient.end(true); } catch (e) {}
+            }
+            connectCloudRelay();
+            showToast('নতুন সেশন ও QR কোড তৈরি হয়েছে!', 'info');
+        }
+
+        function copyUploadLink() {
+            const url = getCustomerUploadUrl();
+            const tempInput = document.createElement('input');
+            tempInput.value = url;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast('কাস্টমার আপলোড লিঙ্ক কপি হয়েছে!', 'success');
+        }
+
+        function printPoster() {
+            renderQRCodes();
+            window.print();
+        }
+
+        // =========================================================================
+        // 3. MODE SWITCHER & SOUND TOGGLE
+        // =========================================================================
+        function switchMode(mode) {
+            currentMode = mode;
+            const pcView = document.getElementById('pc-dashboard-view');
+            const custView = document.getElementById('customer-mobile-view');
+            const tabPc = document.getElementById('tab-pc-btn');
+            const tabCust = document.getElementById('tab-customer-btn');
+
+            if (mode === 'pc') {
+                pcView.classList.remove('hidden');
+                custView.classList.add('hidden');
+                tabPc.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-xs transition';
+                tabCust.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+            } else {
+                pcView.classList.add('hidden');
+                custView.classList.remove('hidden');
+                tabCust.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-xs transition';
+                tabPc.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('sound-toggle-btn');
+            if (!btn) return;
+            if (soundEnabled) {
+                btn.className = 'hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition';
+                btn.innerHTML = `<i data-lucide="volume-2" class="w-4 h-4"></i><span>Sound On</span>`;
+            } else {
+                btn.className = 'hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200 hover:bg-slate-200 transition';
+                btn.innerHTML = `<i data-lucide="volume-x" class="w-4 h-4"></i><span>Muted</span>`;
+            }
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function playNotificationChime() {
+            if (!soundEnabled) return;
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, ctx.currentTime);
+                osc.frequency.setValueAtTime(1174.66, ctx.currentTime + 0.12);
+                gain.gain.setValueAtTime(0.15, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.45);
+            } catch (e) {}
+        }
+
+        // =========================================================================
+        // 4. CLOUD MQTT RELAY ENGINE (CROSS-NETWORK MOBILE DATA <-> PC)
+        // =========================================================================
+        function detectSandboxedPreview() {
+            const href = window.location.href || '';
+            const host = window.location.hostname || '';
+            if (host.includes('github.io') || host.includes('netlify.app') || host.includes('vercel.app')) {
+                return false;
+            }
+            return href.startsWith('about:') || href.startsWith('blob:') || window.location.protocol === 'file:';
+        }
+
+        function updateConnectionUI(state) {
+            const pcDot = document.getElementById('receiver-dot');
+            const pcBadge = document.getElementById('receiver-badge-text');
+            const pcBanner = document.getElementById('connection-banner');
+
+            const mobPill = document.getElementById('mobile-conn-pill');
+            const mobDot = document.getElementById('mobile-conn-dot');
+            const mobText = document.getElementById('mobile-conn-text');
+
+            if (state === 'sandbox') {
+                if (pcDot) pcDot.className = 'w-2.5 h-2.5 rounded-full bg-blue-500';
+                if (pcBadge) pcBadge.textContent = 'PREVIEW TEST MODE';
+                if (pcBanner) {
+                    pcBanner.className = 'mt-4 px-4 py-2.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 text-xs font-medium flex items-center gap-2 bengali';
+                    pcBanner.innerHTML = `<i data-lucide="info" class="w-4 h-4 shrink-0"></i><span>প্রিভিউ মোড চলছে: এখানে Customer View ট্যাবে টেস্ট করতে পারবেন। মোবাইল থেকে স্ক্যান করতে GitHub Pages লিঙ্ক ব্যবহার করুন।</span>`;
+                }
+                if (mobPill) mobPill.className = 'mt-3 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/25 border border-emerald-300/40 text-white text-xs font-semibold bengali';
+                if (mobDot) mobDot.className = 'w-2 h-2 rounded-full bg-emerald-300';
+                if (mobText) mobText.textContent = '✓ লোকাল টেস্ট মোড সক্রিয়';
+            } else if (state === 'connected') {
+                if (pcDot) pcDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping';
+                if (pcBadge) pcBadge.textContent = 'LIVE SHOP RECEIVER';
+                if (pcBanner) {
+                    pcBanner.className = 'mt-4 px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center gap-2 bengali';
+                    pcBanner.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0"></i><span>Live Cloud + Chunked Receiver Active! মোবাইল ডেটা বা Wi-Fi থেকে স্ক্যান করলেই ফাইল চলে আসবে।</span>`;
+                }
+                if (mobPill) mobPill.className = 'mt-3 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/25 border border-emerald-300/40 text-white text-xs font-semibold bengali';
+                if (mobDot) mobDot.className = 'w-2 h-2 rounded-full bg-emerald-300';
+                if (mobText) mobText.textContent = '✓ সার্ভারের সাথে যুক্ত হয়েছে (Ready)';
+            } else {
+                if (pcDot) pcDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
+                if (pcBadge) pcBadge.textContent = 'CONNECTING RECEIVER...';
+                if (mobPill) mobPill.className = 'mt-3 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/20 border border-amber-300/40 text-amber-100 text-xs font-semibold bengali';
+                if (mobDot) mobDot.className = 'w-2 h-2 rounded-full bg-amber-300 animate-ping';
+                if (mobText) mobText.textContent = 'সার্ভারের সাথে যুক্ত হচ্ছে...';
+            }
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function connectCloudRelay(brokerIndex = 0) {
+            isSandboxedPreview = detectSandboxedPreview();
+            if (isSandboxedPreview) {
+                mqttConnected = false;
+                updateConnectionUI('sandbox');
+                return;
+            }
+
+            if (typeof mqtt === 'undefined') {
+                updateConnectionUI('connecting');
+                return;
+            }
+
+            const brokers = [
+                'wss://broker.emqx.io:8084/mqtt',
+                'wss://broker.hivemq.com:8884/mqtt'
+            ];
+            const brokerUrl = brokers[brokerIndex % brokers.length];
+            const clientId = `narur_${sessionId}_${Math.random().toString(36).substring(2, 8)}`;
+            const topic = `narur_cybercafe/v2/${sessionId}/docs`;
+
+            try {
+                mqttClient = mqtt.connect(brokerUrl, {
+                    clientId: clientId,
+                    clean: true,
+                    connectTimeout: 8000,
+                    reconnectPeriod: 3000
+                });
+
+                mqttClient.on('connect', () => {
+                    mqttConnected = true;
+                    updateConnectionUI('connected');
                     mqttClient.subscribe(topic, { qos: 1 });
                     mqttClient.subscribe(`${topic}/ack`, { qos: 0 });
                 });
@@ -351,7 +586,80 @@
                         console.error('Payload parse error:', err);
                     }
                 });
-// ... existing code ... -->
+
+                mqttClient.on('error', () => {
+                    mqttConnected = false;
+                    updateConnectionUI('connecting');
+                });
+
+                mqttClient.on('offline', () => {
+                    mqttConnected = false;
+                    updateConnectionUI('connecting');
+                });
+            } catch (e) {
+                console.warn('MQTT init fallback:', e);
+                isSandboxedPreview = true;
+                updateConnectionUI('sandbox');
+            }
+        }
+
+        // =========================================================================
+        // 5. CUSTOMER MOBILE UPLOAD & CHUNKED SENDER WITH ACK
+        // =========================================================================
+        function setupCustomerUploadHandlers() {
+            const fileInput = document.getElementById('mobile-file-input');
+            const uploadForm = document.getElementById('customer-upload-form');
+
+            if (fileInput) {
+                fileInput.addEventListener('change', (e) => {
+                    const files = Array.from(e.target.files || []);
+                    for (const file of files) {
+                        if (file.size > 15 * 1024 * 1024) {
+                            showToast(`"${file.name}" ১৫MB-এর চেয়ে বড়!`, 'error');
+                            continue;
+                        }
+                        selectedFiles.push(file);
+                    }
+                    renderSelectedFilesList();
+                });
+            }
+
+            if (uploadForm) {
+                uploadForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+
+                    if (selectedFiles.length === 0) {
+                        showToast('দয়া করে অন্তত ১টি ছবি বা ডকুমেন্ট সিলেক্ট করুন!', 'error');
+                        return;
+                    }
+
+                    const sendBtn = document.getElementById('send-to-pc-btn');
+                    const progressWrap = document.getElementById('upload-progress-wrap');
+                    const progressBar = document.getElementById('upload-progress-bar');
+                    const statusText = document.getElementById('upload-status-text');
+                    const percentText = document.getElementById('upload-percent-text');
+
+                    sendBtn.disabled = true;
+                    sendBtn.classList.add('opacity-60', 'cursor-not-allowed');
+                    progressWrap.classList.remove('hidden');
+
+                    // Auto-wait up to 6 seconds if server is still connecting
+                    if (!isSandboxedPreview && !mqttConnected) {
+                        statusText.textContent = 'সার্ভারের সাথে যুক্ত হচ্ছে, একটু অপেক্ষা করুন...';
+                        let waitTicks = 0;
+                        while (!mqttConnected && waitTicks < 20) {
+                            await new Promise(r => setTimeout(r, 300));
+                            waitTicks++;
+                        }
+                        if (!mqttConnected) {
+                            showToast('সার্ভার কানেক্ট হয়নি! ইন্টারনেট চেক করে পেজ রিফ্রেশ করুন।', 'error');
+                            sendBtn.disabled = false;
+                            sendBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+                            progressWrap.classList.add('hidden');
+                            return;
+                        }
+                    }
+
                     const customerName = document.getElementById('customer-name-input').value.trim() || 'Walk-in Customer';
                     const customerNote = document.getElementById('customer-note-input').value.trim() || '';
                     const topic = `narur_cybercafe/v2/${sessionId}/docs`;
@@ -392,7 +700,7 @@
 
                                 const overallPct = Math.round(((fIdx + (c + 1) / totalChunks) / selectedFiles.length) * 95);
                                 progressBar.style.width = `${overallPct}%`;
-                                progressPercent.textContent = `${overallPct}%`;
+                                percentText.textContent = `${overallPct}%`;
                                 statusText.textContent = `পাঠানো হচ্ছে (${fIdx + 1}/${selectedFiles.length}): ${overallPct}%`;
 
                                 await new Promise(r => setTimeout(r, 85));
@@ -411,7 +719,7 @@
                                 }
                             }
                             progressBar.style.width = '100%';
-                            progressPercent.textContent = '100%';
+                            percentText.textContent = '100%';
                         }
 
                         document.getElementById('customer-upload-form').classList.add('hidden');
@@ -541,4 +849,224 @@
 
                 const newDoc = {
                     id: packet.transferId,
-// ... existing code ... -->
+                    name: packet.name,
+                    type: packet.type,
+                    size: packet.size,
+                    customerName: packet.customerName,
+                    note: packet.note,
+                    timestamp: packet.timestamp,
+                    dataUrl: fullDataUrl
+                };
+
+                receivedDocs.unshift(newDoc);
+                renderReceivedDocuments();
+                playNotificationChime();
+                showToast(`নতুন ফাইল এসেছে: ${newDoc.name}`, 'success');
+            }
+        }
+
+        function renderReceivedDocuments() {
+            const listEl = document.getElementById('received-docs-list');
+            const emptyEl = document.getElementById('empty-docs-state');
+            const countBadge = document.getElementById('file-count-badge');
+            const zipBtn = document.getElementById('download-all-btn');
+            const clearBtn = document.getElementById('clear-all-btn');
+
+            countBadge.textContent = `${receivedDocs.length} ${receivedDocs.length === 1 ? 'File' : 'Files'}`;
+
+            if (receivedDocs.length === 0) {
+                emptyEl.classList.remove('hidden');
+                listEl.classList.add('hidden');
+                zipBtn.classList.add('hidden');
+                zipBtn.classList.remove('flex');
+                clearBtn.classList.add('hidden');
+                clearBtn.classList.remove('flex');
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+            listEl.classList.remove('hidden');
+            zipBtn.classList.remove('hidden');
+            zipBtn.classList.add('flex');
+            clearBtn.classList.remove('hidden');
+            clearBtn.classList.add('flex');
+
+            listEl.innerHTML = receivedDocs.map((doc, idx) => {
+                const isImg = doc.type && doc.type.startsWith('image/');
+                const isPdf = doc.type === 'application/pdf' || doc.name.toLowerCase().endsWith('.pdf');
+
+                return `
+                <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/70 hover:bg-white hover:shadow-md transition flex flex-col justify-between gap-3">
+                    <div class="flex items-start gap-3">
+                        <div class="w-14 h-14 rounded-xl bg-white border border-slate-200 overflow-hidden flex items-center justify-center shrink-0">
+                            ${isImg
+                                ? `<img src="${doc.dataUrl}" alt="${escapeHtml(doc.name)}" class="w-full h-full object-cover cursor-pointer" onclick="openPreviewModal(${idx})">`
+                                : `<i data-lucide="${isPdf ? 'file-text' : 'file'}" class="w-7 h-7 ${isPdf ? 'text-rose-500' : 'text-blue-600'}"></i>`
+                            }
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md truncate">${escapeHtml(doc.customerName)}</span>
+                                <span class="text-[11px] text-slate-400 shrink-0">${doc.timestamp}</span>
+                            </div>
+                            <h4 class="text-sm font-bold text-slate-800 truncate mt-1" title="${escapeHtml(doc.name)}">${escapeHtml(doc.name)}</h4>
+                            <p class="text-[11px] text-slate-500">${formatBytes(doc.size)}</p>
+                            ${doc.note ? `<p class="mt-1.5 text-xs bg-amber-50 text-amber-800 border border-amber-200 rounded-lg px-2.5 py-1 bengali">📝 ${escapeHtml(doc.note)}</p>` : ''}
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-4 gap-1.5 pt-2 border-t border-slate-200/70">
+                        <button onclick="openPreviewModal(${idx})" class="py-1.5 px-2 bg-white hover:bg-slate-100 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 flex items-center justify-center gap-1 transition">
+                            <i data-lucide="eye" class="w-3.5 h-3.5"></i> View
+                        </button>
+                        <button onclick="printSingleDoc(${idx})" class="py-1.5 px-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-1 transition">
+                            <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print
+                        </button>
+                        <button onclick="downloadSingleDoc(${idx})" class="py-1.5 px-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-1 transition">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i> Save
+                        </button>
+                        <button onclick="deleteSingleDoc(${idx})" class="py-1.5 px-2 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl text-xs font-semibold flex items-center justify-center gap-1 transition">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+                `;
+            }).join('');
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        // =========================================================================
+        // 7. PREVIEW, PRINT, DOWNLOAD & ZIP UTILITIES
+        // =========================================================================
+        function openPreviewModal(idx) {
+            const doc = receivedDocs[idx];
+            if (!doc) return;
+            const modal = document.getElementById('preview-modal');
+            const titleEl = document.getElementById('preview-modal-title');
+            const bodyEl = document.getElementById('preview-modal-body');
+
+            titleEl.textContent = `${doc.name} (${doc.customerName})`;
+            const isImg = doc.type && doc.type.startsWith('image/');
+            const isPdf = doc.type === 'application/pdf' || doc.name.toLowerCase().endsWith('.pdf');
+
+            if (isImg) {
+                bodyEl.innerHTML = `<img src="${doc.dataUrl}" class="max-h-[70vh] w-auto rounded-xl shadow-md">`;
+            } else if (isPdf) {
+                bodyEl.innerHTML = `<iframe src="${doc.dataUrl}" class="w-full h-[70vh] rounded-xl border-0"></iframe>`;
+            } else {
+                bodyEl.innerHTML = `<div class="text-center p-8"><p class="text-sm font-semibold text-slate-700 mb-3">এই ফাইলটি প্রিভিউ করা যাচ্ছে না, সরাসরি ডাউনলোড করুন।</p><button onclick="downloadSingleDoc(${idx})" class="px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold">Download File</button></div>`;
+            }
+
+            document.getElementById('preview-print-btn').onclick = () => printSingleDoc(idx);
+            document.getElementById('preview-download-btn').onclick = () => downloadSingleDoc(idx);
+            modal.classList.remove('hidden');
+        }
+
+        function closePreviewModal() {
+            document.getElementById('preview-modal').classList.add('hidden');
+        }
+
+        function downloadSingleDoc(idx) {
+            const doc = receivedDocs[idx];
+            if (!doc) return;
+            const a = document.createElement('a');
+            a.href = doc.dataUrl;
+            a.download = doc.name;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        function printSingleDoc(idx) {
+            const doc = receivedDocs[idx];
+            if (!doc) return;
+            const win = window.open('', '_blank');
+            if (!win) {
+                showToast('পপ-আপ ব্লক করা আছে, দয়া করে Allow করুন।', 'error');
+                return;
+            }
+            const isImg = doc.type && doc.type.startsWith('image/');
+            if (isImg) {
+                win.document.write(`<html><head><title>${escapeHtml(doc.name)}</title><style>body{margin:0;display:flex;justify-content:center;align-items:center;}img{max-width:100%;height:auto;}</style></head><body><img src="${doc.dataUrl}" onload="window.print();window.close();"></body></html>`);
+            } else {
+                win.document.write(`<html><head><title>${escapeHtml(doc.name)}</title></head><body style="margin:0"><iframe src="${doc.dataUrl}" style="width:100%;height:100vh;border:0;" onload="setTimeout(()=>{window.print();},500)"></iframe></body></html>`);
+            }
+            win.document.close();
+        }
+
+        async function downloadAllZip() {
+            if (receivedDocs.length === 0 || typeof JSZip === 'undefined') return;
+            const zip = new JSZip();
+            receivedDocs.forEach((doc, i) => {
+                const base64Data = doc.dataUrl.split(',')[1];
+                if (base64Data) {
+                    zip.file(`${i + 1}_${doc.name}`, base64Data, { base64: true });
+                }
+            });
+            const blob = await zip.generateAsync({ type: 'blob' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `NARUR_CYBERCAFE_${sessionId}.zip`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function deleteSingleDoc(idx) {
+            receivedDocs.splice(idx, 1);
+            renderReceivedDocuments();
+        }
+
+        function clearAllDocuments() {
+            receivedDocs = [];
+            renderReceivedDocuments();
+            showToast('সব ডকুমেন্ট তালিকা থেকে মুছে ফেলা হয়েছে।', 'info');
+        }
+
+        // =========================================================================
+        // 8. HELPERS & INITIALIZATION
+        // =========================================================================
+        function formatBytes(bytes) {
+            if (!bytes) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+        }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-slate-900 text-white'
+            };
+            const toast = document.createElement('div');
+            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-2xl shadow-lg text-xs font-semibold bengali transition-all duration-300`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (window.lucide) lucide.createIcons();
+            initSession();
+            setupCustomerUploadHandlers();
+            connectCloudRelay();
+        });
+    </script>
+</body>
+</html>
