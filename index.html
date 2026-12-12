@@ -330,316 +330,28 @@
         let mqttClient = null;
         let mqttConnected = false;
         let isSandboxedPreview = false;
+        let receivedAcks = new Set();
 
         // =========================================================================
         // 2. SESSION, QR CODE GENERATION, COPY LINK & PRINT POSTER
-        // =========================================================================
-        function getBasePortalUrl() {
-            const href = window.location.href.split('?')[0].split('#')[0];
-            if (href.startsWith('http://') || href.startsWith('https://')) {
-                return href;
-            }
-            return 'https://chakdahademo-prog.github.io/SP-ENTERPRISE/';
-        }
-
-        function getCustomerUploadUrl() {
-            const base = getBasePortalUrl();
-            const sep = base.includes('?') ? '&' : '?';
-            return `${base}${sep}mode=customer&sid=${encodeURIComponent(sessionId)}`;
-        }
-
-        function renderQRCodes() {
-            const uploadUrl = getCustomerUploadUrl();
-            const shopQrEl = document.getElementById('shop-qr-container');
-            const posterQrEl = document.getElementById('poster-qr-container');
-            const sessionLabel = document.getElementById('session-id-display');
-            const posterLabel = document.getElementById('poster-session-label');
-
-            if (sessionLabel) sessionLabel.textContent = sessionId;
-            if (posterLabel) posterLabel.textContent = `SHOP SESSION ID: ${sessionId}`;
-
-            if (typeof QRCode !== 'undefined') {
-                if (shopQrEl) {
-                    shopQrEl.innerHTML = '';
-                    new QRCode(shopQrEl, {
-                        text: uploadUrl,
-                        width: 192,
-                        height: 192,
-                        colorDark: '#0f172a',
-                        colorLight: '#ffffff',
-                        correctLevel: QRCode.CorrectLevel.M
-                    });
-                }
-                if (posterQrEl) {
-                    posterQrEl.innerHTML = '';
-                    new QRCode(posterQrEl, {
-                        text: uploadUrl,
-                        width: 280,
-                        height: 280,
-                        colorDark: '#0f172a',
-                        colorLight: '#ffffff',
-                        correctLevel: QRCode.CorrectLevel.M
-                    });
-                }
-            }
-        }
-
-        function regenerateSession() {
-            const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
-            sessionId = `NARUR-${rand}`;
-            try { localStorage.setItem('narur_session_id', sessionId); } catch (e) {}
-            renderQRCodes();
-            initCloudRelayEngine();
-            showToast(`নতুন Session ID তৈরি হয়েছে: ${sessionId}`, 'info');
-        }
-
-        function copyTextToClipboard(text, successMsg) {
-            const textarea = document.createElement('textarea');
-            textarea.value = text;
-            textarea.style.position = 'fixed';
-            textarea.style.opacity = '0';
-            document.body.appendChild(textarea);
-            textarea.select();
-            try {
-                document.execCommand('copy');
-                showToast(successMsg, 'success');
-            } catch (err) {
-                showToast('কপি করা যায়নি, ম্যানুয়ালি কপি করুন।', 'error');
-            }
-            document.body.removeChild(textarea);
-        }
-
-        function copyUploadLink() {
-            const url = getCustomerUploadUrl();
-            copyTextToClipboard(url, 'কাস্টমার আপলোড লিঙ্ক কপি হয়েছে!');
-        }
-
-        function printPoster() {
-            renderQRCodes();
-            setTimeout(() => window.print(), 200);
-        }
-
-        // =========================================================================
-        // 3. MODE SWITCHING & WINDOW INITIALIZATION
-        // =========================================================================
-        function switchMode(mode) {
-            currentMode = mode;
-            const pcView = document.getElementById('pc-dashboard-view');
-            const custView = document.getElementById('customer-mobile-view');
-            const pcBtn = document.getElementById('tab-pc-btn');
-            const custBtn = document.getElementById('tab-customer-btn');
-
-            if (mode === 'customer') {
-                if (pcView) pcView.classList.add('hidden');
-                if (custView) custView.classList.remove('hidden');
-                if (custBtn) custBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-xs transition';
-                if (pcBtn) pcBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
-            } else {
-                if (custView) custView.classList.add('hidden');
-                if (pcView) pcView.classList.remove('hidden');
-                if (pcBtn) pcBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-xs transition';
-                if (custBtn) custBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
-            }
-            if (window.lucide) lucide.createIcons();
-        }
-
-        window.addEventListener('DOMContentLoaded', () => {
-            const params = new URLSearchParams(window.location.search);
-            const urlMode = params.get('mode');
-            const urlSid = params.get('sid');
-
-            if (urlSid) {
-                sessionId = urlSid;
-            } else {
-                try {
-                    sessionId = localStorage.getItem('narur_session_id') || '';
-                } catch (e) {}
-                if (!sessionId) {
-                    const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
-                    sessionId = `NARUR-${rand}`;
-                    try { localStorage.setItem('narur_session_id', sessionId); } catch (e) {}
-                }
-            }
-
-            renderQRCodes();
-            setupMobileFileListeners();
-            initCloudRelayEngine();
-
-            if (urlMode === 'customer') {
-                switchMode('customer');
-            } else {
-                switchMode('pc');
-            }
-            if (window.lucide) lucide.createIcons();
-        });
-
-        // =========================================================================
-        // 4. DUAL-BROKER CLOUD RELAY + CHUNKED TRANSFER ENGINE
-        // =========================================================================
-        function initCloudRelayEngine() {
-            if (mqttClient) {
-                try { mqttClient.end(true); } catch (e) {}
-            }
-
-            // Only treat as sandboxed if explicitly running inside about:srcdoc or blob: without an http/https domain
-            const proto = window.location.protocol;
-            const host = window.location.hostname || '';
-            const isRealWebsite = (proto === 'https:' || proto === 'http:') && host.length > 0 && !host.includes('usercontent') && !host.includes('webcontainer');
-
-            if (!isRealWebsite) {
-                isSandboxedPreview = true;
-                mqttConnected = false;
-                updateConnectionUI(false, true);
-                return;
-            }
-
-            isSandboxedPreview = false;
-
-            const brokers = [
-                'wss://broker.emqx.io:8084/mqtt',
-                'wss://broker.hivemq.com:8884/mqtt'
-            ];
-            let brokerIdx = 0;
-
-            function connectBroker(url) {
-                if (!window.mqtt) return;
-                const clientId = 'narur_' + Math.random().toString(16).substring(2, 10);
-                try {
-                    mqttClient = mqtt.connect(url, {
-                        clientId: clientId,
-                        clean: true,
-                        connectTimeout: 8000,
-                        reconnectPeriod: 3000
-                    });
-                } catch (secErr) {
-                    isSandboxedPreview = true;
-                    mqttConnected = false;
-                    updateConnectionUI(false, true);
-                    return;
-                }
-
-                const topic = `narur_cybercafe/v2/${sessionId}/docs`;
-
-                mqttClient.on('connect', () => {
-                    mqttConnected = true;
-                    updateConnectionUI(true, false);
+// ... existing code ... -->
                     mqttClient.subscribe(topic, { qos: 1 });
+                    mqttClient.subscribe(`${topic}/ack`, { qos: 0 });
                 });
 
                 mqttClient.on('message', (t, message) => {
                     try {
                         const payload = JSON.parse(message.toString());
+                        if (t.endsWith('/ack') && payload.ackId) {
+                            receivedAcks.add(payload.ackId);
+                            return;
+                        }
                         handleIncomingPayload(payload);
                     } catch (err) {
                         console.error('Payload parse error:', err);
                     }
                 });
-
-                mqttClient.on('error', () => {
-                    mqttConnected = false;
-                    if (brokerIdx + 1 < brokers.length) {
-                        brokerIdx++;
-                        try { mqttClient.end(true); } catch (e) {}
-                        connectBroker(brokers[brokerIdx]);
-                    }
-                });
-
-                mqttClient.on('offline', () => {
-                    mqttConnected = false;
-                    updateConnectionUI(false, false);
-                });
-            }
-
-            connectBroker(brokers[0]);
-        }
-
-        function updateConnectionUI(isConnected, sandboxMode = false) {
-            const dot = document.getElementById('receiver-dot');
-            const badgeText = document.getElementById('receiver-badge-text');
-            const banner = document.getElementById('connection-banner');
-
-            if (sandboxMode) {
-                if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-blue-500';
-                if (badgeText) badgeText.textContent = 'CANVAS PREVIEW MODE';
-                if (banner) {
-                    banner.className = 'mt-4 px-4 py-2.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 text-xs font-medium flex items-center gap-2 bengali';
-                    banner.innerHTML = `<i data-lucide="info" class="w-4 h-4 text-blue-600 shrink-0"></i><span>Canvas প্রিভিউ মোড: এখানে <strong>Customer View</strong> ট্যাবে টেস্ট করতে পারবেন। মোবাইল থেকে QR স্ক্যান করতে কোডটি GitHub Pages-এ আপডেট করুন।</span>`;
-                }
-            } else if (isConnected) {
-                if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
-                if (badgeText) badgeText.textContent = 'LIVE SHOP RECEIVER';
-                if (banner) {
-                    banner.className = 'mt-4 px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center gap-2 bengali';
-                    banner.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0"></i><span>Live Cloud + Chunked Receiver Active! মোবাইল ডেটা বা Wi-Fi থেকে স্ক্যান করলেই ফাইল চলে আসবে।</span>`;
-                }
-            } else {
-                if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
-                if (badgeText) badgeText.textContent = 'RECONNECTING...';
-            }
-
-            const mobPill = document.getElementById('mobile-conn-pill');
-            const mobDot = document.getElementById('mobile-conn-dot');
-            const mobText = document.getElementById('mobile-conn-text');
-
-            if (sandboxMode) {
-                if (mobPill) mobPill.className = 'mt-3 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-blue-500/25 border border-blue-300/50 text-white text-xs font-semibold bengali';
-                if (mobDot) mobDot.className = 'w-2 h-2 rounded-full bg-blue-300';
-                if (mobText) mobText.textContent = '✓ লোকাল টেস্ট মোড সক্রিয়';
-            } else if (isConnected) {
-                if (mobPill) mobPill.className = 'mt-3 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/25 border border-emerald-300/50 text-white text-xs font-semibold bengali';
-                if (mobDot) mobDot.className = 'w-2 h-2 rounded-full bg-emerald-300';
-                if (mobText) mobText.textContent = '✓ দোকানের PC-র সাথে যুক্ত আছে';
-            } else {
-                if (mobPill) mobPill.className = 'mt-3 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/20 border border-amber-300/40 text-amber-100 text-xs font-semibold bengali';
-                if (mobDot) mobDot.className = 'w-2 h-2 rounded-full bg-amber-300 animate-ping';
-                if (mobText) mobText.textContent = 'সার্ভারের সাথে যুক্ত হচ্ছে...';
-            }
-            if (window.lucide) lucide.createIcons();
-        }
-
-        // =========================================================================
-        // 5. MOBILE FILE SELECTION & CHUNKED SENDING
-        // =========================================================================
-        function setupMobileFileListeners() {
-            const fileInput = document.getElementById('mobile-file-input');
-            const uploadForm = document.getElementById('customer-upload-form');
-
-            if (fileInput) {
-                fileInput.addEventListener('change', (e) => {
-                    const files = Array.from(e.target.files || []);
-                    if (!files.length) return;
-                    selectedFiles = [...selectedFiles, ...files];
-                    renderSelectedFilesList();
-                });
-            }
-
-            if (uploadForm) {
-                uploadForm.addEventListener('submit', async (e) => {
-                    e.preventDefault();
-                    if (selectedFiles.length === 0) {
-                        showToast('অনুগ্রহ করে অন্তত একটি ছবি বা ফাইল সিলেক্ট করুন!', 'error');
-                        return;
-                    }
-
-                    const sendBtn = document.getElementById('send-to-pc-btn');
-                    const progressWrap = document.getElementById('upload-progress-wrap');
-                    const progressBar = document.getElementById('upload-progress-bar');
-                    const progressPercent = document.getElementById('upload-percent-text');
-                    const statusText = document.getElementById('upload-status-text');
-
-                    sendBtn.disabled = true;
-                    sendBtn.classList.add('opacity-60', 'cursor-not-allowed');
-                    progressWrap.classList.remove('hidden');
-
-                    if (!isSandboxedPreview) {
-                        let waitCount = 0;
-                        while (!mqttConnected && waitCount < 12) {
-                            statusText.textContent = 'সার্ভারের সাথে সংযোগ করা হচ্ছে...';
-                            await new Promise(r => setTimeout(r, 500));
-                            waitCount++;
-                        }
-                    }
-
+// ... existing code ... -->
                     const customerName = document.getElementById('customer-name-input').value.trim() || 'Walk-in Customer';
                     const customerNote = document.getElementById('customer-note-input').value.trim() || '';
                     const topic = `narur_cybercafe/v2/${sessionId}/docs`;
@@ -647,12 +359,12 @@
                     try {
                         for (let fIdx = 0; fIdx < selectedFiles.length; fIdx++) {
                             const file = selectedFiles[fIdx];
-                            statusText.textContent = `পাঠানো হচ্ছে (${fIdx + 1}/${selectedFiles.length}): ${file.name}`;
+                            statusText.textContent = `প্রস্তুত হচ্ছে (${fIdx + 1}/${selectedFiles.length}): ${file.name}`;
                             
-                            const dataUrl = await readFileAsDataURL(file);
+                            const dataUrl = await prepareFileDataUrl(file);
                             const fileTransferId = 'doc_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
                             
-                            const CHUNK_SIZE = 28000;
+                            const CHUNK_SIZE = 16000;
                             const totalChunks = Math.ceil(dataUrl.length / CHUNK_SIZE);
 
                             for (let c = 0; c < totalChunks; c++) {
@@ -672,26 +384,44 @@
 
                                 if (mqttClient && mqttConnected) {
                                     mqttClient.publish(topic, JSON.stringify(packet), { qos: 1 });
-                                } else {
+                                } else if (isSandboxedPreview) {
                                     handleIncomingPayload(packet);
+                                } else {
+                                    throw new Error('PC সার্ভারের সাথে সংযোগ বিচ্ছিন্ন হয়েছে।');
                                 }
 
-                                const overallPct = Math.round(((fIdx + (c + 1) / totalChunks) / selectedFiles.length) * 100);
+                                const overallPct = Math.round(((fIdx + (c + 1) / totalChunks) / selectedFiles.length) * 95);
                                 progressBar.style.width = `${overallPct}%`;
                                 progressPercent.textContent = `${overallPct}%`;
+                                statusText.textContent = `পাঠানো হচ্ছে (${fIdx + 1}/${selectedFiles.length}): ${overallPct}%`;
 
-                                await new Promise(r => setTimeout(r, 45));
+                                await new Promise(r => setTimeout(r, 85));
                             }
+
+                            // Wait for PC Delivery Confirmation (ACK) if on live network
+                            if (!isSandboxedPreview && mqttClient && mqttConnected) {
+                                statusText.textContent = 'PC রিসিভ কনফার্মেশনের জন্য অপেক্ষা করা হচ্ছে...';
+                                let ackWait = 0;
+                                while (!receivedAcks.has(fileTransferId) && ackWait < 20) {
+                                    await new Promise(r => setTimeout(r, 300));
+                                    ackWait++;
+                                }
+                                if (!receivedAcks.has(fileTransferId)) {
+                                    throw new Error('PC-তে ফাইল পৌঁছায়নি! দয়া করে PC-র পেজটি রিফ্রেশ করে আবার QR স্ক্যান করুন।');
+                                }
+                            }
+                            progressBar.style.width = '100%';
+                            progressPercent.textContent = '100%';
                         }
 
                         document.getElementById('customer-upload-form').classList.add('hidden');
                         document.getElementById('upload-success').classList.remove('hidden');
                         if (window.lucide) lucide.createIcons();
-                        showToast('ডকুমেন্ট সফলভাবে PC-তে পাঠানো হয়েছে!', 'success');
+                        showToast('ডকুমেন্ট সফলভাবে PC-তে পৌঁছে গেছে!', 'success');
 
                     } catch (err) {
                         console.error(err);
-                        showToast('আপলোড করতে সমস্যা হয়েছে, আবার চেষ্টা করুন।', 'error');
+                        showToast(err.message || 'আপলোড করতে সমস্যা হয়েছে, আবার চেষ্টা করুন।', 'error');
                     } finally {
                         sendBtn.disabled = false;
                         sendBtn.classList.remove('opacity-60', 'cursor-not-allowed');
@@ -700,11 +430,41 @@
             }
         }
 
-        function readFileAsDataURL(file) {
+        function prepareFileDataUrl(file) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
-                reader.onload = () => resolve(reader.result);
                 reader.onerror = reject;
+                reader.onload = () => {
+                    const rawUrl = reader.result;
+                    // Compress large camera photos (> 350KB) to crisp print-quality JPEG (max 1600px) for instant mobile transfer
+                    if (file.type && file.type.startsWith('image/') && file.size > 350 * 1024 && file.type !== 'image/gif') {
+                        const img = new Image();
+                        img.onload = () => {
+                            const maxDim = 1600;
+                            let w = img.width;
+                            let h = img.height;
+                            if (w > maxDim || h > maxDim) {
+                                if (w > h) {
+                                    h = Math.round((h * maxDim) / w);
+                                    w = maxDim;
+                                } else {
+                                    w = Math.round((w * maxDim) / h);
+                                    h = maxDim;
+                                }
+                            }
+                            const canvas = document.createElement('canvas');
+                            canvas.width = w;
+                            canvas.height = h;
+                            const ctx = canvas.getContext('2d');
+                            ctx.drawImage(img, 0, 0, w, h);
+                            resolve(canvas.toDataURL('image/jpeg', 0.82));
+                        };
+                        img.onerror = () => resolve(rawUrl);
+                        img.src = rawUrl;
+                    } else {
+                        resolve(rawUrl);
+                    }
+                };
                 reader.readAsDataURL(file);
             });
         }
@@ -773,237 +533,12 @@
                 const fullDataUrl = entry.chunks.join('');
                 delete incomingChunks[packet.transferId];
 
+                // Send Delivery ACK back to customer's phone
+                if (mqttClient && mqttConnected) {
+                    const ackTopic = `narur_cybercafe/v2/${sessionId}/docs/ack`;
+                    mqttClient.publish(ackTopic, JSON.stringify({ ackId: packet.transferId }), { qos: 0 });
+                }
+
                 const newDoc = {
                     id: packet.transferId,
-                    name: packet.name,
-                    type: packet.type,
-                    size: packet.size,
-                    customerName: packet.customerName || 'Walk-in Customer',
-                    note: packet.note || '',
-                    timestamp: packet.timestamp || new Date().toLocaleTimeString(),
-                    dataUrl: fullDataUrl
-                };
-
-                receivedDocs.unshift(newDoc);
-                renderReceivedDocs();
-                playNotificationBeep();
-                showToast(`নতুন ডকুমেন্ট এসেছে: ${newDoc.name}`, 'success');
-            }
-        }
-
-        function renderReceivedDocs() {
-            const emptyState = document.getElementById('empty-docs-state');
-            const listEl = document.getElementById('received-docs-list');
-            const countBadge = document.getElementById('file-count-badge');
-            const zipBtn = document.getElementById('download-all-btn');
-            const clearBtn = document.getElementById('clear-all-btn');
-
-            if (countBadge) countBadge.textContent = `${receivedDocs.length} File${receivedDocs.length === 1 ? '' : 's'}`;
-
-            if (receivedDocs.length === 0) {
-                emptyState.classList.remove('hidden');
-                listEl.classList.add('hidden');
-                zipBtn.classList.add('hidden');
-                clearBtn.classList.add('hidden');
-                return;
-            }
-
-            emptyState.classList.add('hidden');
-            listEl.classList.remove('hidden');
-            zipBtn.classList.remove('hidden');
-            zipBtn.classList.add('flex');
-            clearBtn.classList.remove('hidden');
-            clearBtn.classList.add('flex');
-
-            listEl.innerHTML = receivedDocs.map(doc => {
-                const isImage = doc.type.startsWith('image/');
-
-                return `
-                <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/70 hover:bg-white transition shadow-xs flex flex-col justify-between gap-3">
-                    <div>
-                        <div class="flex items-center justify-between gap-2 mb-2">
-                            <span class="text-xs font-bold text-slate-800 truncate">${escapeHtml(doc.customerName)}</span>
-                            <span class="text-[10px] text-slate-400 shrink-0">${doc.timestamp}</span>
-                        </div>
-
-                        <div onclick="openPreviewModal('${doc.id}')" class="cursor-pointer group relative rounded-xl overflow-hidden bg-white border border-slate-200 h-36 flex items-center justify-center mb-2.5">
-                            ${isImage 
-                                ? `<img src="${doc.dataUrl}" alt="${escapeHtml(doc.name)}" class="w-full h-full object-contain group-hover:scale-105 transition">`
-                                : `<div class="text-center p-3">
-                                     <i data-lucide="file-text" class="w-10 h-10 text-blue-600 mx-auto mb-1"></i>
-                                     <span class="text-[11px] font-bold text-slate-600 uppercase">${doc.name.split('.').pop()}</span>
-                                   </div>`
-                            }
-                            <div class="absolute inset-0 bg-slate-900/0 group-hover:bg-slate-900/20 flex items-center justify-center transition">
-                                <span class="opacity-0 group-hover:opacity-100 bg-white/95 text-slate-900 px-3 py-1 rounded-lg text-xs font-bold shadow-sm">Preview</span>
-                            </div>
-                        </div>
-
-                        <p class="text-xs font-bold text-slate-800 truncate" title="${escapeHtml(doc.name)}">${escapeHtml(doc.name)}</p>
-                        <p class="text-[11px] text-slate-500 mt-0.5">${formatBytes(doc.size)} ${doc.note ? `• <span class="text-blue-600 font-medium">${escapeHtml(doc.note)}</span>` : ''}</p>
-                    </div>
-
-                    <div class="pt-2.5 border-t border-slate-200 grid grid-cols-3 gap-1.5">
-                        <button onclick="printSingleDoc('${doc.id}')" class="flex items-center justify-center gap-1 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-[11px] font-semibold transition">
-                            <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print
-                        </button>
-                        <button onclick="downloadSingleDoc('${doc.id}')" class="flex items-center justify-center gap-1 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[11px] font-semibold transition">
-                            <i data-lucide="download" class="w-3.5 h-3.5"></i> Save
-                        </button>
-                        <button onclick="deleteSingleDoc('${doc.id}')" class="flex items-center justify-center gap-1 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg text-[11px] font-semibold transition">
-                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Del
-                        </button>
-                    </div>
-                </div>`;
-            }).join('');
-
-            if (window.lucide) lucide.createIcons();
-        }
-
-        // =========================================================================
-        // 7. DOCUMENT ACTIONS (PRINT, DOWNLOAD, ZIP, PREVIEW, DELETE)
-        // =========================================================================
-        function downloadSingleDoc(docId) {
-            const doc = receivedDocs.find(d => d.id === docId);
-            if (!doc) return;
-            const a = document.createElement('a');
-            a.href = doc.dataUrl;
-            a.download = doc.name;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-        }
-
-        function printSingleDoc(docId) {
-            const doc = receivedDocs.find(d => d.id === docId);
-            if (!doc) return;
-            const win = window.open('', '_blank');
-            if (!win) {
-                showToast('পপ-আপ ব্লক করা আছে! দয়া করে এলাউ করুন।', 'error');
-                return;
-            }
-            if (doc.type.startsWith('image/')) {
-                win.document.write(`<html><body style="margin:0;display:flex;justify-content:center;align-items:center;"><img src="${doc.dataUrl}" style="max-width:100%;max-height:100vh;" onload="window.print();window.close();"></body></html>`);
-            } else {
-                win.document.write(`<html><body style="margin:0;"><iframe src="${doc.dataUrl}" style="width:100%;height:100vh;border:none;" onload="setTimeout(()=>{window.print();},500);"></iframe></body></html>`);
-            }
-            win.document.close();
-        }
-
-        function openPreviewModal(docId) {
-            const doc = receivedDocs.find(d => d.id === docId);
-            if (!doc) return;
-            document.getElementById('preview-modal-title').textContent = `${doc.name} (${doc.customerName})`;
-            const body = document.getElementById('preview-modal-body');
-            if (doc.type.startsWith('image/')) {
-                body.innerHTML = `<img src="${doc.dataUrl}" class="max-w-full max-h-[70vh] rounded-xl shadow-sm">`;
-            } else {
-                body.innerHTML = `<iframe src="${doc.dataUrl}" class="w-full h-[70vh] rounded-xl border-0 bg-white"></iframe>`;
-            }
-            document.getElementById('preview-print-btn').onclick = () => printSingleDoc(doc.id);
-            document.getElementById('preview-download-btn').onclick = () => downloadSingleDoc(doc.id);
-            document.getElementById('preview-modal').classList.remove('hidden');
-        }
-
-        function closePreviewModal() {
-            document.getElementById('preview-modal').classList.add('hidden');
-        }
-
-        function deleteSingleDoc(docId) {
-            receivedDocs = receivedDocs.filter(d => d.id !== docId);
-            renderReceivedDocs();
-        }
-
-        function clearAllDocuments() {
-            receivedDocs = [];
-            renderReceivedDocs();
-            showToast('সব ডকুমেন্ট ক্লিয়ার করা হয়েছে', 'info');
-        }
-
-        async function downloadAllZip() {
-            if (receivedDocs.length === 0 || !window.JSZip) return;
-            const zip = new JSZip();
-            receivedDocs.forEach((doc, i) => {
-                const base64Data = doc.dataUrl.split(',')[1];
-                zip.file(`${i + 1}_${doc.name}`, base64Data, { base64: true });
-            });
-            const blob = await zip.generateAsync({ type: 'blob' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `NARUR_CYBERCAFE_Docs_${sessionId}.zip`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-        }
-
-        // =========================================================================
-        // 8. SOUND & TOAST UTILITIES
-        // =========================================================================
-        function toggleSound() {
-            soundEnabled = !soundEnabled;
-            const btn = document.getElementById('sound-toggle-btn');
-            if (btn) {
-                btn.innerHTML = soundEnabled
-                    ? `<i data-lucide="volume-2" class="w-4 h-4"></i><span>Sound On</span>`
-                    : `<i data-lucide="volume-x" class="w-4 h-4"></i><span>Muted</span>`;
-                btn.className = soundEnabled
-                    ? 'hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition'
-                    : 'hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200 transition';
-                if (window.lucide) lucide.createIcons();
-            }
-        }
-
-        function playNotificationBeep() {
-            if (!soundEnabled) return;
-            try {
-                const ctx = new (window.AudioContext || window.webkitAudioContext)();
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(880, ctx.currentTime);
-                osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.15);
-                gain.gain.setValueAtTime(0.15, ctx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.start();
-                osc.stop(ctx.currentTime + 0.35);
-            } catch (e) {}
-        }
-
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            if (!container) return;
-            const colors = {
-                success: 'bg-emerald-600 text-white',
-                error: 'bg-rose-600 text-white',
-                info: 'bg-slate-800 text-white'
-            };
-            const toast = document.createElement('div');
-            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-2xl shadow-lg text-xs font-semibold bengali pointer-events-auto transition-all`;
-            toast.textContent = message;
-            container.appendChild(toast);
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                setTimeout(() => toast.remove(), 300);
-            }, 3200);
-        }
-
-        function formatBytes(bytes) {
-            if (!bytes) return '0 B';
-            const k = 1024;
-            const sizes = ['B', 'KB', 'MB', 'GB'];
-            const i = Math.floor(Math.log(bytes) / Math.log(k));
-            return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
-        }
-
-        function escapeHtml(str) {
-            return String(str).replace(/[&<>"']/g, m => ({
-                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-            })[m]);
-        }
-    </script>
-</body>
-</html>
+// ... existing code ... -->
