@@ -1,858 +1,41 @@
 <!DOCTYPE html>
-<html lang="bn"><head><script data-bard-client-injected="true">(function(firebaseConfig, initialAuthToken, appId) {
-        window.__firebase_config = firebaseConfig;
-        window.__initial_auth_token = initialAuthToken;
-        window.__app_id = appId;
-            })("\n{\n  \"apiKey\": \"AIzaSyCqyCcs2R2e7AegGjvFAwG98wlamtbHvZY\",\n  \"authDomain\": \"bard-frontend.firebaseapp.com\",\n  \"projectId\": \"bard-frontend\",\n  \"storageBucket\": \"bard-frontend.firebasestorage.app\",\n  \"messagingSenderId\": \"175205271074\",\n  \"appId\": \"1:175205271074:web:2b7bd4d34d33bf38e6ec7b\"\n}\n","eyJhbGciOiJSUzI1NiIsImtpZCI6ImU1MzJlZTE3NDhmMzVlYzA5NDhjNzI4ODgzMWYwYjZmZTU3OThhZWIiLCJ0eXAiOiJKV1QifQ.eyJzdWIiOiJmaXJlYmFzZS1hZG1pbnNkay1mYnN2Y0BiYXJkLWZyb250ZW5kLmlhbS5nc2VydmljZWFjY291bnQuY29tIiwiYXVkIjoiaHR0cHM6Ly9pZGVudGl0eXRvb2xraXQuZ29vZ2xlYXBpcy5jb20vZ29vZ2xlLmlkZW50aXR5LmlkZW50aXR5dG9vbGtpdC52MS5JZGVudGl0eVRvb2xraXQiLCJ1aWQiOiIxNTUzNTEzOTQxMTU2MzcwNjcxNSIsImlzcyI6ImZpcmViYXNlLWFkbWluc2RrLWZic3ZjQGJhcmQtZnJvbnRlbmQuaWFtLmdzZXJ2aWNlYWNjb3VudC5jb20iLCJjbGFpbXMiOnsiYXBwSWQiOiJjX2Y0ZjAzOWYxYzU5NDVhZjNfaW5kZXguaHRtbC0yNjQifSwiZXhwIjoxNzk3MDY2NzA4LCJpYXQiOjE3OTcwNjMxMDgsImFsZyI6IlJTMjU2In0.bbzSUmuiq41LdQz3ZHFNwO-xRJOBbOBJDlxv7dWia8Cso5AE2FxlUeeETQt8yZnfAkZYkWDBTq4qbyTU1xcqr0n37mL_CDUIFe8mUsGRVyQBEnwg_IkJOG6nkr6rm7CFcbvscU8ldpKhVzYBY-kkNiXSgXtnqvdVNE4PI94GGzAAa_IXFiWW6tcq222Wnk4Yk-kKjunQBtjZXcGO5Ui5VcSefWHg9kiqmaJLaUDGgM8hGTBkoKaYMX0rezLWxFOPrElYR-Z6kkQPvh5Cgy_-TXN-aE4pzprgpKdwo25T5zxbNaPhqloLiqCWr9Nfrq5fOFcW_xuaa-mMdVACrmwTgw","c_f4f039f1c5945af3_index.html-264")</script><script data-bard-client-injected="true">
-  document.addEventListener('input', (event) => {
-    if (event.target && (event.target.isContentEditable || event.target.hasAttribute('contenteditable'))) {
-      const clonedDoc = document.cloneNode(true);
-      const injectedScripts = clonedDoc.querySelectorAll('[data-bard-client-injected="true"]');
-      injectedScripts.forEach(el => el.remove());
-      window.parent.postMessage({
-        type: 'inlineEdit',
-        html: '<!DOCTYPE html>\n' + clonedDoc.documentElement.outerHTML
-      }, '*');
-    }
-  });
-</script><script data-bard-client-injected="true">(function(){'use strict';window.addEventListener("message",a=>{a.data&&a.data.type==="SUPPLEMENTAL_DATA_UPDATE"&&window.dispatchEvent(new CustomEvent("supplementaldataupdate",{detail:a.data.data}))});}).call(this);
-</script><script data-bard-client-injected="true">(function() {
-  const SCROLL_KEYS = new Set([
-    'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
-    ' ', 'Spacebar', 'PageUp', 'PageDown', 'Home', 'End',
-  ]);
-  const HORIZONTAL_KEYS = new Set(['ArrowLeft', 'ArrowRight']);
-
-  function isTextEntryTarget(target) {
-    if (!target) return false;
-    const tagName = target.tagName;
-    return tagName === 'INPUT' || tagName === 'TEXTAREA' ||
-        tagName === 'SELECT' || target.isContentEditable === true;
-  }
-
-  // An element absorbs the key only if it both overflows on the axis being
-  // scrolled and is configured to scroll on that axis. The cheap dimension
-  // test runs first because getComputedStyle forces a style recalc, and this
-  // runs on every keypress. Each axis is read from its own longhand: the
-  // 'overflow' shorthand serializes as two values when the axes differ, which
-  // is the common 'overflow-x: hidden; overflow-y: auto' pane.
-  function canScroll(node, horizontal) {
-    const overflows = horizontal ? node.scrollWidth > node.clientWidth
-                                 : node.scrollHeight > node.clientHeight;
-    if (!overflows) return false;
-    const style = window.getComputedStyle(node);
-    const overflow = horizontal ? style.overflowX : style.overflowY;
-    return overflow === 'auto' || overflow === 'scroll';
-  }
-
-  // Walks up from the event target so nested scrollers keep their behavior.
-  // <body> is included because pages that pin the root height make it the
-  // scroll container.
-  function hasScrollableAncestor(target, horizontal) {
-    let node = target;
-    while (node && node !== document.documentElement) {
-      if (canScroll(node, horizontal)) return true;
-      node = node.parentElement;
-    }
-    return false;
-  }
-
-  function rootCanScroll(horizontal) {
-    const scroller = document.scrollingElement || document.documentElement;
-    if (!scroller) return false;
-    // Tolerate a pixel of rounding so subpixel layouts do not look scrollable.
-    return horizontal ? scroller.scrollWidth > window.innerWidth + 1
-                      : scroller.scrollHeight > window.innerHeight + 1;
-  }
-
-  window.addEventListener('keydown', function(event) {
-    if (!SCROLL_KEYS.has(event.key)) return;
-    if (event.defaultPrevented) return;
-    // Alt and Meta turn arrows into browser history navigation, and Ctrl is
-    // reserved for shortcuts, so none of them are scroll intent.
-    if (event.altKey || event.metaKey || event.ctrlKey) return;
-
-    const target = event.target;
-    if (isTextEntryTarget(target)) return;
-
-    // Anything that can still absorb the scroll gets to keep it.
-    const horizontal = HORIZONTAL_KEYS.has(event.key);
-    if (rootCanScroll(horizontal)) return;
-    if (hasScrollableAncestor(target, horizontal)) return;
-
-    event.preventDefault();
-  }, {capture: true, passive: false});
-})();</script><script data-bard-client-injected="true">(function() {
-  // Ensure this script is executed only once
-  if (window.firebaseAuthBridgeScriptLoaded) {
-    return;
-  }
-  window.firebaseAuthBridgeScriptLoaded = true;
-
-  let nextTokenPromiseId = 0;
-
-  // Stores { resolve, reject } for ongoing token requests
-  const pendingTokenPromises = {};
-
-  // Listen for messages from the Host Application
-  window.addEventListener('message', function(event) {
-
-    const messageData = event.data;
-
-  if (messageData && messageData.type === 'RESOLVE_NEW_FIREBASE_TOKEN') {
-      const { success, token, error, promiseId } = messageData ?? {};
-      if (pendingTokenPromises[promiseId]) {
-        if (success) {
-          pendingTokenPromises[promiseId].resolve(token);
-        } else {
-          pendingTokenPromises[promiseId].reject(new Error(error || 'Token refresh failed from host.'));
-        }
-        delete pendingTokenPromises[promiseId];
-      }
-    }
-  });
-
-  // Expose a function for the Generated App to request a new Firebase token
-  window.requestNewFirebaseToken = function() {
-    const currentPromiseId = nextTokenPromiseId++;
-    const promise = new Promise((resolve, reject) => {
-      pendingTokenPromises[currentPromiseId] = { resolve, reject };
-    });
-    if (window.parent && window.parent !== window) {
-      window.parent.postMessage({
-        type: 'REQUEST_NEW_FIREBASE_TOKEN',
-        promiseId: currentPromiseId
-      }, '*');
-    } else {
-      pendingTokenPromises[currentPromiseId].reject(new Error('No parent window to request token from.'));
-      delete pendingTokenPromises[currentPromiseId];
-    }
-    return promise;
-  };
-})();</script><script data-bard-client-injected="true">
-let realOriginalGetUserMedia = null;
-if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-  realOriginalGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
-}
-
-(function() {
-  if (navigator.mediaDevices && navigator.mediaDevices.__proto__) {
-    try {
-      Object.defineProperty(navigator.mediaDevices.__proto__, 'getUserMedia', {
-        get: function() {
-          return undefined; // Or throw an error
-        },
-        configurable: false
-      });
-    } catch (error) {
-      console.error("Error defining prototype getter:", error);
-    }
-  }
-})();
-
-(function() {
-  const pendingMediaResolvers = {};
-  let nextMediaPromiseId = 0;
-
-  function requestMediaPermissions(constraints) {
-    const mediaPromiseId = nextMediaPromiseId++;
-    const promise = new Promise((resolve, reject) => {
-      pendingMediaResolvers[mediaPromiseId] = (granted) => {
-        delete pendingMediaResolvers[mediaPromiseId];
-        resolve(granted);
-      };
-    });
-
-    window.parent.postMessage({
-      type: 'requestMediaPermission',
-      constraints: constraints,
-      promiseId: mediaPromiseId,
-    }, '*');
-
-    return promise;
-  }
-
-  let originalGetUserMedia = realOriginalGetUserMedia;
-
-  function interceptGetUserMedia() {
-    if (navigator.mediaDevices) {
-      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
-        value: function(constraints) {
-          return requestMediaPermissions(constraints).then((granted) => {
-            if (granted) {
-              if (originalGetUserMedia) {
-                return originalGetUserMedia(constraints);
-              } else {
-                throw new Error("Original getUserMedia not available.");
-              }
-            } else {
-              throw new DOMException('Permission denied', 'NotAllowedError');
-            }
-          });
-        },
-        writable: false,
-        configurable: false
-      });
-    }
-  }
-
-  interceptGetUserMedia();
-
-  const observer = new MutationObserver(function(mutationsList, observer) {
-    for (const mutation of mutationsList) {
-      if (mutation.type === 'reconfigured' && mutation.name === 'getUserMedia' && mutation.object === navigator.mediaDevices) {
-        interceptGetUserMedia();
-      } else if (mutation.type === 'attributes' && mutation.attributeName === 'getUserMedia' && mutation.target === navigator.mediaDevices) {
-        interceptGetUserMedia();
-      } else if (mutation.type === 'childList' && mutation.addedNodes) {
-        mutation.addedNodes.forEach(node => {
-          if (node === navigator.mediaDevices) {
-            interceptGetUserMedia();
-          }
-        });
-      }
-    }
-  });
-
-  function interceptSpeechRecognition() {
-    if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
-      return;
-    }
-
-    const OriginalSpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-
-    const SpeechRecognitionWrapper = function(...args) {
-      const recognizer = new OriginalSpeechRecognition(...args);
-      const originalStart = recognizer.start.bind(recognizer);
-
-      recognizer.start = function() {
-        requestMediaPermissions({ audio: true }).then(granted => {
-          if (granted) {
-            originalStart();
-          } else {
-            const errorEvent = new SpeechRecognitionErrorEvent('error');
-            errorEvent.error = 'not-allowed'; // This is the standard error for permission denial.
-            recognizer.dispatchEvent(errorEvent);
-          }
-        });
-      };
-
-      return recognizer;
-    };
-
-    SpeechRecognitionWrapper.prototype = OriginalSpeechRecognition.prototype;
-    SpeechRecognitionWrapper.prototype.constructor = SpeechRecognitionWrapper;
-
-    if (window.SpeechRecognition) {
-      window.SpeechRecognition = SpeechRecognitionWrapper;
-    }
-    if (window.webkitSpeechRecognition) {
-      window.webkitSpeechRecognition = SpeechRecognitionWrapper;
-    }
-  }
-
-  interceptSpeechRecognition();
-
-  window.addEventListener('message', function(event) {
-    if (event.data) {
-      if (event.data.type === 'resolveMediaPermission') {
-        const { promiseId, granted } = event.data;
-        if (pendingMediaResolvers[promiseId]) {
-          pendingMediaResolvers[promiseId](granted);
-        }
-      }
-    }
-  });
-
-})();</script><script ws-interception-config="{&quot;parentOrigin&quot;:&quot;https://gemini.google.com&quot;,&quot;proxiedDomains&quot;:[]}" data-bard-client-injected="true">(function(){'use strict';var u=typeof Object.defineProperties=="function"?Object.defineProperty:function(b,d,e){if(b==Array.prototype||b==Object.prototype)return b;b[d]=e.value;return b};function v(b){b=["object"==typeof globalThis&&globalThis,b,"object"==typeof window&&window,"object"==typeof self&&self,"object"==typeof global&&global];for(var d=0;d<b.length;++d){var e=b[d];if(e&&e.Math==Math)return e}throw Error("Cannot find global object");}var w=v(this);
-function y(b,d){if(d)a:{var e=w;b=b.split(".");for(var h=0;h<b.length-1;h++){var k=b[h];if(!(k in e))break a;e=e[k]}b=b[b.length-1];h=e[b];d=d(h);d!=h&&d!=null&&u(e,b,{configurable:!0,writable:!0,value:d})}}function z(b){function d(h){return b.next(h)}function e(h){return b.throw(h)}return new Promise(function(h,k){function m(n){n.done?h(n.value):Promise.resolve(n.value).then(d,e).then(m,k)}m(b.next())})}y("globalThis",function(b){return b||w});/*
-
- Copyright The Closure Library Authors.
- SPDX-License-Identifier: Apache-2.0
-*/
-function A(b,d){function e(){}e.prototype=d.prototype;b.i=d.prototype;b.prototype=new e;b.prototype.constructor=b;b.h=function(h,k,m){for(var n=Array(arguments.length-2),p=2;p<arguments.length;p++)n[p-2]=arguments[p];return d.prototype[k].apply(h,n)}};function B(b,d,e="*"){function h(a){if(typeof a==="string")return F.encode(a).buffer;if(a instanceof ArrayBuffer)return a.slice(0);if(ArrayBuffer.isView(a))return a.buffer.slice(a.byteOffset,a.byteOffset+a.byteLength);throw Error("Invalid data type");}function k(a){a=h(a);var f={type:"send",data:new Uint8Array(a)},g;(g=r)==null||g.postMessage(f,[a])}function m(){if(!r)throw Error("Data port not captured yet.");r.onmessage=a=>{if(a.data.type==="message"){a=new MessageEvent("message",{data:G.decode(a.data.data)});
-let f;(f=c.onmessage)==null||f.call(c,a);c.dispatchEvent(a)}}}function n(){if(!t)throw Error("Control port not captured yet.");t.onmessage=a=>{switch(a.data.type){case "open":l=1;var f=new Event("open"),g;(g=c.onopen)==null||g.call(c,f);c.dispatchEvent(f);q.forEach(H=>{k(H)});q=[];break;case "close":g=a.data;l=3;g=new CloseEvent("close",{code:g.code,reason:g.reason,wasClean:g.wasClean});(f=c.onclose)==null||f.call(c,g);c.dispatchEvent(g);break;case "error":l=3;f=new Event("error");let x;(x=c.onerror)==
-null||x.call(c,f);c.dispatchEvent(f)}}}function p(a){return z(function*(){var f=new MessageChannel;t=f.port1;var g=new MessageChannel;r=g.port1;n();m();window.parent.postMessage({type:"websocket_open",portOrdering:["control","data"],url:b,protocols:a||[],connectionId:I},e,[f.port2,g.port2])}())}var c=Reflect.construct(EventTarget,[],new.target);c.CONNECTING=0;c.OPEN=1;c.CLOSING=2;c.CLOSED=3;c.url=b;c.binaryType="arraybuffer";c.protocol="";c.extensions="";var l=0,t=null,r=null,q=[],F=new TextEncoder,
-G=new TextDecoder;c.onopen=null;c.onmessage=null;c.onclose=null;c.onerror=null;Object.defineProperty(c,"readyState",{get:()=>l,enumerable:!0,configurable:!0});Object.defineProperty(c,"bufferedAmount",{get:()=>{var a=0;q.forEach(f=>{a+=typeof f==="string"?f.length:f.byteLength});return a},enumerable:!0,configurable:!0});var I=function(){var a;return((a=globalThis.crypto)==null?0:a.randomUUID)?globalThis.crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,f=>{var g=Math.random()*
-16|0;return(f==="x"?g:g&3|8).toString(16)})}();c.send=a=>{if(l===1)a instanceof Blob?a.arrayBuffer().then(f=>{k(f)}):k(a);else if(l===0)if(typeof a==="string")q.push(a);else if(a instanceof ArrayBuffer||ArrayBuffer.isView(a))q.push(h(a));else throw Error("Sending Blob is not supported before the connection is open.");else console.debug("WebSocket send called in CLOSING or CLOSED state; ignored.")};c.close=(a=1E3,f="")=>{if(l!==2&&l!==3){l=2;a={type:"close",code:a,reason:f,wasClean:a===1E3};var g;
-(g=t)==null||g.postMessage(a)}};Promise.resolve().then(()=>p(d));return c}A(B,EventTarget);var C=document.currentScript,D=C==null?void 0:C.getAttribute("ws-interception-config");if(!D)throw Error("WebSocket Interceptor: Missing ws-interception-config attribute in the script tag.");var E=JSON.parse(D);if(!E.parentOrigin||typeof E.parentOrigin!=="string")throw Error("WebSocket Interceptor: Invalid parentOrigin in ws-interception-config");
-(function(b){var d=Object.getOwnPropertyDescriptor(window,"WebSocket");if(!d||d.writable||d.configurable)d=Object.assign(function(e,h){try{let k=(new URL(e)).hostname;if(b.proxiedDomains.some(m=>k===m||k.endsWith(`.${m}`)))return new B(e,h,b.parentOrigin)}catch(k){throw window.parent.postMessage({type:"websocket_blocked",url:e,reason:"blocked_invalid_url"},b.parentOrigin),new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");}window.parent.postMessage({type:"websocket_blocked",
-url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");},{CONNECTING:0,OPEN:1,CLOSING:2,CLOSED:3}),Object.defineProperty(window,"WebSocket",{value:d,writable:!1,configurable:!1})})({proxiedDomains:E.proxiedDomains||[],parentOrigin:E.parentOrigin});}).call(this);
-</script><script data-bard-client-injected="true">((function(modelInformation) {
-  const originalFetch = window.fetch;
-  // TODO: b/421908508 - Move these out of the script and match all generative AI model calls.
-  let googleLlmBaseApiUrls = [
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':streamGenerateContent',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':generateContent',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predict',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predictLongRunning',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageEditModelName + ':generateContent',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageTransformModelName + ':generateContent',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predict',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predictLongRunning',
-    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.ttsModelName + ':generateContent',
-  ];
-  modelInformation.deprecatedTextModelNames.forEach((modelName) => {
-    googleLlmBaseApiUrls.push(
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
-    );
-  });
-  modelInformation.deprecatedImageModelNames.forEach((modelName) => {
-    googleLlmBaseApiUrls.push(
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predict',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predictLongRunning',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
-    );
-  });
-  modelInformation.deprecatedGenerateImageModelNames.forEach((modelName) => {
-    googleLlmBaseApiUrls.push(
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
-    );
-  });
-  modelInformation.deprecatedImageTransformModelNames.forEach((modelName) => {
-    googleLlmBaseApiUrls.push(
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
-      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
-    );
-  });
-
-  const pendingFetchResolvers = {};
-  let nextPromiseId = 0;
-
-  function handleStringInput(input, optionsArgument) {
-    const actualUrl = input;
-    const fetchCallArgs = [actualUrl, optionsArgument];
-    const effectiveOptions = optionsArgument || {};
-    const bodyForApiKeyCheck = effectiveOptions.body;
-    const bodyForPostMessage = effectiveOptions.body;
-    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
-  }
-
-  function handleRequestInput(input, optionsArgument) {
-    const actualUrl = input.url;
-    const fetchCallArgs = [input, optionsArgument];
-    const effectiveOptions = { method: input.method, headers: new Headers(input.headers) };
-    let bodyForApiKeyCheck;
-    let bodyForPostMessage;
-
-    if (optionsArgument) {
-      if (optionsArgument.method) effectiveOptions.method = optionsArgument.method;
-      if (optionsArgument.headers) effectiveOptions.headers = new Headers(optionsArgument.headers);
-      if ('body' in optionsArgument) {
-        bodyForApiKeyCheck = optionsArgument.body;
-        bodyForPostMessage = optionsArgument.body;
-      } else {
-        bodyForApiKeyCheck = undefined;
-        bodyForPostMessage = input.body;
-      }
-    } else {
-      bodyForApiKeyCheck = undefined;
-      bodyForPostMessage = input.body;
-    }
-    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
-  }
-
-  window.fetch = function(input, optionsArgument) {
-    let actualUrl;
-    let fetchCallArgs;
-    let effectiveOptions = {};
-    let bodyForApiKeyCheck;
-    let bodyForPostMessage;
-
-    if (typeof input === 'string') {
-      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleStringInput(input, optionsArgument));
-    } else if (input instanceof Request) {
-      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleRequestInput(input, optionsArgument));
-    } else {
-      return originalFetch.apply(window, [input, optionsArgument]);
-    }
-
-    effectiveOptions.method = effectiveOptions.method || 'GET';
-    if (!effectiveOptions.headers) {
-      effectiveOptions.headers = new Headers();
-    }
-
-
-    if (typeof actualUrl === 'string' && googleLlmBaseApiUrls.some((url) => actualUrl.startsWith(url))) {
-      let apiKeyIsNull = true;
-
-      const regex = new RegExp("models/([^:]+)");
-      const modelNameMatch = actualUrl.match(regex);
-      const modelName = modelNameMatch ? modelNameMatch[1] : 'unspecified';
-
-
-      try {
-        const urlObject = new URL(actualUrl);  // Use URL object for robust parsing
-        const apiKeyParam = urlObject.searchParams.get('key');
-        if (apiKeyParam) {
-          apiKeyIsNull = false;
-        }
-      } catch (e) {
-        // Continue checks even if URL parsing fails
-      }
-
-      if (apiKeyIsNull && effectiveOptions.headers) {
-        const h = new Headers(effectiveOptions.headers);
-        const apiKeyHeaderValue = h.get('X-API-Key') || h.get('x-api-key');
-        if (apiKeyHeaderValue) {
-          apiKeyIsNull = false;
-          return originalFetch.apply(window, fetchCallArgs);
-        }
-      }
-
-      if (apiKeyIsNull && effectiveOptions.method && ['POST', 'PUT', 'PATCH'].includes(effectiveOptions.method.toUpperCase()) && typeof bodyForApiKeyCheck === 'string') {
-        try {
-          const bodyData = JSON.parse(bodyForApiKeyCheck);
-          if (bodyData && bodyData.apiKey) {
-            apiKeyIsNull = false;
-            return originalFetch.apply(window, fetchCallArgs);
-          }
-        } catch (e) {
-          // Ignore JSON parsing errors
-        }
-      }
-
-      if(apiKeyIsNull) {
-        const promiseId = nextPromiseId++;
-        const promise = new Promise((resolve) => {
-          pendingFetchResolvers[promiseId] = (resolvedResponse) => {
-            delete pendingFetchResolvers[promiseId];
-            resolve(resolvedResponse);
-          };
-        });
-
-        let serializedBodyForPostMessage;
-        if (typeof bodyForPostMessage === 'string' || bodyForPostMessage == null) {
-            serializedBodyForPostMessage = bodyForPostMessage;
-        } else if (bodyForPostMessage instanceof ReadableStream) {
-            serializedBodyForPostMessage = null;
-        } else {
-            try {
-                serializedBodyForPostMessage = JSON.stringify(bodyForPostMessage);
-            } catch (e) {
-                serializedBodyForPostMessage = null;
-            }
-        }
-
-        const messageOptions = {
-            method: effectiveOptions.method,
-            headers: Object.fromEntries(new Headers(effectiveOptions.headers).entries()),
-            body: serializedBodyForPostMessage
-        };
-
-        window.parent.postMessage({
-          type: 'requestFetch',
-          url: actualUrl,
-          modelName: modelName,
-          options: messageOptions,
-          promiseId: promiseId,
-        }, '*');
-
-        return promise;
-      }
-      return originalFetch.apply(window, fetchCallArgs);
-    }
-    return originalFetch.apply(window, fetchCallArgs);
-  };
-
-  window.addEventListener('message', function(event) {
-    if (event.data && event.data.type === 'resolveFetch') {
-      const { promiseId, response } = event.data;
-      if (pendingFetchResolvers[promiseId]) {
-        try {
-          const reconstructedResponse = new Response(response.body, {
-            status: response.status,
-            statusText: response.statusText,
-            headers: new Headers(response.headers),
-          });
-          pendingFetchResolvers[promiseId](reconstructedResponse);
-        } catch (error) {
-          pendingFetchResolvers[promiseId](new Response(null, { status: 500, statusText: "Interceptor Response Reconstruction Error" }));
-        }
-      }
-    }
-  });
-
-}))({"textModelName":"gemini-3.5-flash-lite","imageModelName":"imagen-4.0-generate-001","imageEditModelName":"gemini-3.1-flash-image","imageTransformModelName":"gemini-3-pro-image","videoModelName":"veo-2.0-generate-001","ttsModelName":"gemini-2.5-flash-preview-tts","deprecatedTextModelNames":["gemini-2.0-flash","gemini-2.5-flash","gemini-2.5-flash-preview-04-17","gemini-2.5-flash-preview-05-20","gemini-2.5-flash-preview-09-2025","gemini-3-flash-preview","gemini-3.8-flash"],"deprecatedImageModelNames":["imagen-3.0-generate-001","imagen-3.0-generate-002"],"deprecatedGenerateImageModelNames":["gemini-2.5-flash-image-preview","gemini-2.5-flash-image","gemini-3.1-flash-image-preview"],"deprecatedImageTransformModelNames":["gemini-3-pro-image-preview-11-2025"]})</script><script data-bard-client-injected="true">(function() {
-  const OVERLAY_SELECTOR =
-    'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="combobox"]';
-
-  function isVisibleOverlay(element) {
-    if (element.closest('[hidden], [aria-hidden="true"], [inert]')) {
-      return false;
-    }
-    if (window.getComputedStyle(element).visibility === 'hidden') {
-      return false;
-    }
-    for (let cur = element; cur; cur = cur.parentElement) {
-      if (window.getComputedStyle(cur).display === 'none') {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  function hasOpenOverlay() {
-    const candidates = document.querySelectorAll(OVERLAY_SELECTOR);
-    for (let i = 0; i < candidates.length; i++) {
-      if (isVisibleOverlay(candidates[i])) {
-        return true;
-      }
-    }
-    try {
-      if (document.querySelector('[popover]:popover-open')) {
-        return true;
-      }
-    } catch (e) {
-      // Ignore engines that do not support :popover-open.
-    }
-    return false;
-  }
-
-  function isNonEmptySearchInput(target) {
-    return (
-      Boolean(target) &&
-      target.tagName === 'INPUT' &&
-      typeof target.type === 'string' &&
-      target.type.toLowerCase() === 'search' &&
-      typeof target.value === 'string' &&
-      target.value.length > 0
-    );
-  }
-
-  function shouldIgnoreEscape(event) {
-    return (
-      event.key !== 'Escape' ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.shiftKey ||
-      event.isComposing ||
-      event.repeat ||
-      event.keyCode === 229 ||
-      isNonEmptySearchInput(event.target)
-    );
-  }
-
-  let shouldIgnoreCaptureState = false;
-
-  window.addEventListener(
-    'keydown',
-    function(event) {
-      if (event.key === 'Escape') {
-        shouldIgnoreCaptureState =
-          hasOpenOverlay() || isNonEmptySearchInput(event.target);
-      }
-    },
-    {capture: true},
-  );
-
-  window.addEventListener('keydown', function(event) {
-    if (
-      shouldIgnoreEscape(event) ||
-      event.defaultPrevented ||
-      shouldIgnoreCaptureState
-    ) {
-      return;
-    }
-    const wasBlockedOnCapture = shouldIgnoreCaptureState;
-    queueMicrotask(function() {
-      if (event.defaultPrevented || wasBlockedOnCapture) {
-        return;
-      }
-      if (window.parent && window.parent !== window) {
-        window.parent.postMessage({'type': 'escapeKey'}, '*');
-      }
-    });
-  });
-})();</script><script data-bard-client-injected="true">(function() {
-  function normalizeSlug(str) {
-    try {
-      return str
-        .trim()
-        .toLowerCase()
-        .replace(/[^p{L}p{N}s_-]/gu, '')
-        .replace(/s+/g, '-');
-    } catch (e) {
-      return str
-        .trim()
-        .toLowerCase()
-        .replace(/[^a-z0-9s_-]/g, '')
-        .replace(/s+/g, '-');
-    }
-  }
-
-  function findTargetElement(hash) {
-    if (!hash || hash === '#') {
-      return null;
-    }
-    const rawId = hash.startsWith('#') ? hash.slice(1) : hash;
-    let decodedId = rawId;
-    try {
-      decodedId = decodeURIComponent(rawId);
-    } catch (e) {
-      // Ignore URI malformed errors.
-    }
-
-    // 1. Direct ID match (raw and decoded).
-    let target = document.getElementById(rawId) || document.getElementById(decodedId);
-    if (target) {
-      return target;
-    }
-
-    // 2. Name attribute match (<a name="...">).
-    try {
-      if (typeof CSS !== 'undefined' && CSS.escape) {
-        target =
-          document.querySelector('[name="' + CSS.escape(rawId) + '"]') ||
-          document.querySelector('[name="' + CSS.escape(decodedId) + '"]');
-      } else {
-        const namedElements = document.getElementsByName(rawId);
-        if (namedElements && namedElements.length > 0) {
-          return namedElements[0];
-        }
-      }
-    } catch (e) {
-      // Ignore querySelector syntax errors.
-    }
-    if (target) {
-      return target;
-    }
-
-    // 3. Match heading text by slug (for Markdown TOCs where headings lack explicit IDs).
-    const targetSlug = normalizeSlug(decodedId);
-    if (targetSlug) {
-      for (const heading of document.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
-        if (normalizeSlug(heading.textContent || '') === targetSlug) {
-          return heading;
-        }
-      }
-    }
-
-    return null;
-  }
-
-  document.addEventListener('click', function(event) {
-    const target = event.target;
-    const anchor = target && typeof target.closest === 'function' ? target.closest('a') : null;
-    if (!anchor) {
-      return;
-    }
-
-    const href = anchor.getAttribute('href');
-    if (
-      !href ||
-      href.trim().toLowerCase().startsWith('javascript:') ||
-      anchor.hasAttribute('download')
-    ) {
-      return;
-    }
-
-    // Check if the link is an in-page hash / anchor link.
-    if (href.startsWith('#')) {
-      event.preventDefault();
-      const targetElement = findTargetElement(href);
-      if (targetElement) {
-        targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
-      }
-      return;
-    }
-
-    // Check if the URL has the same origin/pathname but with a hash.
-    try {
-      const url = new URL(anchor.href, window.location.href);
-      if (
-        url.hash &&
-        url.origin === window.location.origin &&
-        url.pathname === window.location.pathname
-      ) {
-        event.preventDefault();
-        const targetElement = findTargetElement(url.hash);
-        if (targetElement) {
-          targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
-        }
-        return;
-      }
-    } catch (e) {
-      // Fall through if URL parsing fails.
-    }
-
-    // For all external or full navigation links, prevent iframe-level navigation
-    // (which breaks in AGSA WebView or sandboxed iframes) and ensure they open
-    // safely in a new tab/window.
-    if (anchor.target !== '_blank') {
-      event.preventDefault();
-      window.open(anchor.href, '_blank', 'noopener,noreferrer');
-    }
-  }, {capture: true});
-})();</script><script data-bard-client-injected="true">(function(){'use strict';function a(){window.parent.postMessage({type:"interaction"},"*")}window.addEventListener("click",a,{capture:!0,passive:!0});window.addEventListener("touchstart",a,{capture:!0,passive:!0});window.addEventListener("keydown",a,{capture:!0,passive:!0});}).call(this);
-</script><script data-bard-client-injected="true">(function() {
-  const originalConsoleLog = console.log;
-  const originalConsoleError = console.error;
-
-    /**
-   * Normalizes an error event or a promise rejection reason into a structured error object.
-   * @param {*} errorEventOrReason The error object or reason.
-   * @return {object} Structured error data { message, name, stack }.
-   */
-  function getErrorObject(errorEventOrReason) {
-    if (errorEventOrReason instanceof Error) {
-      return {
-        message: errorEventOrReason.message,
-        name: errorEventOrReason.name,
-        stack: errorEventOrReason.stack,
-      };
-    }
-    // Fallback for non-Error objects.
-    try {
-      return {
-        message: JSON.stringify(errorEventOrReason),
-        name: 'UnknownErrorType',
-        stack: null,
-      };
-    } catch (e) {
-      return {
-        message: String(errorEventOrReason),
-        name: 'UnknownErrorTypeNonStringifiable',
-        stack: null,
-      };
-    }
-  }
-
-  /**
-   * Converts an array of arguments (from log/error) into a single string.
-   * Handles Error objects specially to include their message and stack.
-   * @param {Array<*>} args - Arguments passed to console methods.
-   * @return {string} A string representation of the arguments.
-   */
-  function stringifyArgs(args) {
-    return args
-      .map((arg) => {
-        if (arg instanceof Error) {
-          const {message, stack} = arg;
-          return `Error: ${message}${stack ? ('\nStack: ' + stack) : ''}`;
-        }
-        if (typeof arg === 'object' && arg !== null) {
-          try {
-            return JSON.stringify(arg);
-          } catch (error) {
-            return '[Circular Object]';
-          }
-        } else {
-          return String(arg);
-        }
-      })
-      .join(' ');
-  }
-
-  console.log = function(...args) {
-    const logString = stringifyArgs(args);
-    window.parent.postMessage({ type: 'log', message: logString }, '*');
-    originalConsoleLog.apply(console, args);
-  };
-
-  console.error = function(...args) {
-    let errorData;
-    if (args.length > 0 && args[0] instanceof Error) {
-      const err = args[0];
-      // If the first arg is an Error, capture its details.
-      errorData = {
-        type: 'error',
-        source: 'CONSOLE_ERROR',
-        ...getErrorObject(err),
-        rawArgsString: stringifyArgs(args.slice(1)),
-        timestamp: new Date().toISOString(),
-      };
-    } else {
-      // If not an Error object, treat all args as a general error message.
-      errorData = {
-        type: 'error',
-        source: 'CONSOLE_ERROR',
-        message: stringifyArgs(args),
-        name: 'ConsoleLoggedError',
-        stack: null,
-        timestamp: new Date().toISOString(),
-      };
-    }
-    window.parent.postMessage(errorData, '*');
-    originalConsoleError.apply(console, args);
-  };
-
-  // Listen for global unhandled synchronous errors.
-  window.addEventListener('error', function(event) {
-    const errorDetails = event.error ? getErrorObject(event.error) : {
-      message: event.message,
-      name: 'GlobalError',
-      stack: null,
-      filename: event.filename,
-      lineno: event.lineno,
-      colno: event.colno,
-    };
-
-    window.parent.postMessage({
-      type: 'error',
-      source: 'global',
-      ...errorDetails,
-      message: errorDetails.message || event.message,
-      timestamp: new Date().toISOString(),
-    }, '*');
-  });
-
-  // Listen for unhandled promise rejections (asynchronous errors).
-  window.addEventListener('unhandledrejection', function(event) {
-    const errorDetails = getErrorObject(event.reason);
-
-    window.parent.postMessage({
-      type: 'error',
-      source: 'unhandledrejection',
-      ...errorDetails,
-      message: errorDetails.message || 'Unhandled Promise Rejection',
-      timestamp: new Date().toISOString(),
-    }, '*');
-  });
-
-})();</script>
+<html lang="bn">
+<head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NARUR CYBERCAFE / Sp Enterprise - QR Document Drop</title>
+    <title>NARUR CYBERCAFE / Sp Enterprise - QR Document Transfer Portal</title>
+    
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Inter & Hind Siliguri (for Bengali) -->
-    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+    
+    <!-- Google Fonts: Inter & Hind Siliguri -->
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
     <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest" crossorigin="anonymous"></script>
-    <!-- QRCode.js Library -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous"></script>
-    <!-- PeerJS for Direct Device-to-Device Transfer -->
-    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" crossorigin="anonymous"></script>
-    <!-- MQTT.js over Secure WebSockets (Works across Mobile Data & PC Broadband without NAT/Firewall blocks) -->
-    <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" crossorigin="anonymous"></script>
-    <!-- JSZip for 1-Click Netlify Ready ZIP Export -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin="anonymous"></script>
-    <!-- Tone.js for gentle notification beep -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js" crossorigin="anonymous"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- QRCode.js Generator -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    
+    <!-- MQTT.js for Reliable Cross-Network Cloud Relay (Jio/Airtel/Vi/Broadband) -->
+    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+
+    <!-- JSZip for Bulk Download -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
     <style>
         body {
             font-family: 'Inter', 'Hind Siliguri', sans-serif;
+            background-color: #f8fafc;
         }
         .bengali {
             font-family: 'Hind Siliguri', 'Inter', sans-serif;
         }
-        #qrcode img, #qrcode canvas, #print-qrcode-container img, #print-qrcode-container canvas {
-            margin: 0 auto;
-            border-radius: 12px;
-        }
+        /* Print Styling for Shop QR Poster */
         @media print {
-            body * {
-                visibility: hidden;
-            }
-            #printable-poster, #printable-poster * {
-                visibility: visible;
-            }
-            #printable-poster {
+            body * { visibility: hidden; }
+            #print-poster-area, #print-poster-area * { visibility: visible; }
+            #print-poster-area {
                 position: fixed;
                 left: 0;
                 top: 0;
@@ -865,1247 +48,958 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 background: white;
                 z-index: 9999;
             }
-            .no-print {
-                display: none !important;
-            }
         }
     </style>
-<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.pointer-events-auto{pointer-events:auto}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0px}.inset-y-0{top:0px;bottom:0px}.bottom-5{bottom:1.25rem}.left-0{left:0px}.right-5{right:1.25rem}.top-0{top:0px}.z-30{z-index:30}.z-50{z-index:50}.mx-auto{margin-left:auto;margin-right:auto}.mb-1{margin-bottom:0.25rem}.mb-1\.5{margin-bottom:0.375rem}.mb-2{margin-bottom:0.5rem}.mb-2\.5{margin-bottom:0.625rem}.mb-3{margin-bottom:0.75rem}.mb-4{margin-bottom:1rem}.mb-5{margin-bottom:1.25rem}.mb-6{margin-bottom:1.5rem}.mt-0\.5{margin-top:0.125rem}.mt-1{margin-top:0.25rem}.mt-3{margin-top:0.75rem}.mt-4{margin-top:1rem}.mt-auto{margin-top:auto}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-10{height:2.5rem}.h-12{height:3rem}.h-16{height:4rem}.h-2{height:0.5rem}.h-2\.5{height:0.625rem}.h-3\.5{height:0.875rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-52{height:13rem}.h-6{height:1.5rem}.max-h-\[90vh\]{max-height:90vh}.min-h-screen{min-height:100vh}.min-h-\[540px\]{min-height:540px}.w-10{width:2.5rem}.w-12{width:3rem}.w-16{width:4rem}.w-2{width:0.5rem}.w-3\.5{width:0.875rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-52{width:13rem}.w-6{width:1.5rem}.w-full{width:100%}.max-w-4xl{max-width:56rem}.max-w-7xl{max-width:80rem}.max-w-lg{max-width:32rem}.max-w-md{max-width:28rem}.max-w-sm{max-width:24rem}.max-w-xs{max-width:20rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}@keyframes ping{75%, 100%{transform:scale(2);opacity:0}}.animate-ping{animation:ping 1s cubic-bezier(0, 0, 0.2, 1) infinite}@keyframes spin{to{transform:rotate(360deg)}}.animate-spin{animation:spin 1s linear infinite}.cursor-pointer{cursor:pointer}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-4{gap:1rem}.gap-6{gap:1.5rem}.space-y-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.375rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.space-y-5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem * var(--tw-space-y-reverse))}.space-y-6 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.5rem * var(--tw-space-y-reverse))}.overflow-auto{overflow:auto}.overflow-hidden{overflow:hidden}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-xl{border-radius:0.75rem}.border{border-width:1px}.border-2{border-width:2px}.border-4{border-width:4px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-dashed{border-style:dashed}.border-amber-200{--tw-border-opacity:1;border-color:rgb(253 230 138 / var(--tw-border-opacity, 1))}.border-blue-100{--tw-border-opacity:1;border-color:rgb(219 234 254 / var(--tw-border-opacity, 1))}.border-blue-200{--tw-border-opacity:1;border-color:rgb(191 219 254 / var(--tw-border-opacity, 1))}.border-blue-300{--tw-border-opacity:1;border-color:rgb(147 197 253 / var(--tw-border-opacity, 1))}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208 / var(--tw-border-opacity, 1))}.border-indigo-200{--tw-border-opacity:1;border-color:rgb(199 210 254 / var(--tw-border-opacity, 1))}.border-red-200{--tw-border-opacity:1;border-color:rgb(254 202 202 / var(--tw-border-opacity, 1))}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249 / var(--tw-border-opacity, 1))}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240 / var(--tw-border-opacity, 1))}.border-slate-300{--tw-border-opacity:1;border-color:rgb(203 213 225 / var(--tw-border-opacity, 1))}.border-slate-900{--tw-border-opacity:1;border-color:rgb(15 23 42 / var(--tw-border-opacity, 1))}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235 / var(--tw-bg-opacity, 1))}.bg-black\/20{background-color:rgb(0 0 0 / 0.2)}.bg-blue-100{--tw-bg-opacity:1;background-color:rgb(219 234 254 / var(--tw-bg-opacity, 1))}.bg-blue-50{--tw-bg-opacity:1;background-color:rgb(239 246 255 / var(--tw-bg-opacity, 1))}.bg-blue-50\/40{background-color:rgb(239 246 255 / 0.4)}.bg-blue-600{--tw-bg-opacity:1;background-color:rgb(37 99 235 / var(--tw-bg-opacity, 1))}.bg-emerald-100{--tw-bg-opacity:1;background-color:rgb(209 250 229 / var(--tw-bg-opacity, 1))}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.bg-emerald-500{--tw-bg-opacity:1;background-color:rgb(16 185 129 / var(--tw-bg-opacity, 1))}.bg-emerald-600{--tw-bg-opacity:1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.bg-indigo-50{--tw-bg-opacity:1;background-color:rgb(238 242 255 / var(--tw-bg-opacity, 1))}.bg-red-100{--tw-bg-opacity:1;background-color:rgb(254 226 226 / var(--tw-bg-opacity, 1))}.bg-red-50{--tw-bg-opacity:1;background-color:rgb(254 242 242 / var(--tw-bg-opacity, 1))}.bg-red-600{--tw-bg-opacity:1;background-color:rgb(220 38 38 / var(--tw-bg-opacity, 1))}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.bg-slate-200{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.bg-slate-900\/60{background-color:rgb(15 23 42 / 0.6)}.bg-slate-900\/80{background-color:rgb(15 23 42 / 0.8)}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-white\/20{background-color:rgb(255 255 255 / 0.2)}.bg-gradient-to-br{background-image:linear-gradient(to bottom right, var(--tw-gradient-stops))}.bg-gradient-to-r{background-image:linear-gradient(to right, var(--tw-gradient-stops))}.from-blue-600{--tw-gradient-from:#2563eb var(--tw-gradient-from-position);--tw-gradient-to:rgb(37 99 235 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-emerald-50{--tw-gradient-from:#ecfdf5 var(--tw-gradient-from-position);--tw-gradient-to:rgb(236 253 245 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.to-indigo-600{--tw-gradient-to:#4f46e5 var(--tw-gradient-to-position)}.to-teal-50{--tw-gradient-to:#f0fdfa var(--tw-gradient-to-position)}.p-1{padding:0.25rem}.p-10{padding:2.5rem}.p-2{padding:0.5rem}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.p-8{padding:2rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.px-6{padding-left:1.5rem;padding-right:1.5rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-12{padding-top:3rem;padding-bottom:3rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem}.py-4{padding-top:1rem;padding-bottom:1rem}.py-6{padding-top:1.5rem;padding-bottom:1.5rem}.pb-4{padding-bottom:1rem}.pl-10{padding-left:2.5rem}.pl-3\.5{padding-left:0.875rem}.pr-4{padding-right:1rem}.pt-2{padding-top:0.5rem}.text-center{text-align:center}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-relaxed{line-height:1.625}.leading-tight{line-height:1.25}.tracking-wider{letter-spacing:0.05em}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.text-amber-800{--tw-text-opacity:1;color:rgb(146 64 14 / var(--tw-text-opacity, 1))}.text-blue-100{--tw-text-opacity:1;color:rgb(219 234 254 / var(--tw-text-opacity, 1))}.text-blue-600{--tw-text-opacity:1;color:rgb(37 99 235 / var(--tw-text-opacity, 1))}.text-blue-700{--tw-text-opacity:1;color:rgb(29 78 216 / var(--tw-text-opacity, 1))}.text-blue-800{--tw-text-opacity:1;color:rgb(30 64 175 / var(--tw-text-opacity, 1))}.text-emerald-600{--tw-text-opacity:1;color:rgb(5 150 105 / var(--tw-text-opacity, 1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87 / var(--tw-text-opacity, 1))}.text-emerald-950{--tw-text-opacity:1;color:rgb(2 44 34 / var(--tw-text-opacity, 1))}.text-indigo-700{--tw-text-opacity:1;color:rgb(67 56 202 / var(--tw-text-opacity, 1))}.text-red-500{--tw-text-opacity:1;color:rgb(239 68 68 / var(--tw-text-opacity, 1))}.text-red-600{--tw-text-opacity:1;color:rgb(220 38 38 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85 / var(--tw-text-opacity, 1))}.text-slate-900{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-amber-600{--tw-text-opacity:1;color:rgb(217 119 6 / var(--tw-text-opacity, 1))}.text-amber-900{--tw-text-opacity:1;color:rgb(120 53 15 / var(--tw-text-opacity, 1))}.underline{-webkit-text-decoration-line:underline;text-decoration-line:underline}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-inner{--tw-shadow:inset 0 2px 4px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:inset 0 2px 4px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-emerald-600\/20{--tw-shadow-color:rgb(5 150 105 / 0.2);--tw-shadow:var(--tw-shadow-colored)}.outline-none{outline:2px solid transparent;outline-offset:2px}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-300{transition-duration:300ms}.hover\:bg-blue-100:hover{--tw-bg-opacity:1;background-color:rgb(219 234 254 / var(--tw-bg-opacity, 1))}.hover\:bg-blue-50:hover{--tw-bg-opacity:1;background-color:rgb(239 246 255 / var(--tw-bg-opacity, 1))}.hover\:bg-blue-700:hover{--tw-bg-opacity:1;background-color:rgb(29 78 216 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-700:hover{--tw-bg-opacity:1;background-color:rgb(4 120 87 / var(--tw-bg-opacity, 1))}.hover\:bg-indigo-100:hover{--tw-bg-opacity:1;background-color:rgb(224 231 255 / var(--tw-bg-opacity, 1))}.hover\:bg-red-100:hover{--tw-bg-opacity:1;background-color:rgb(254 226 226 / var(--tw-bg-opacity, 1))}.hover\:bg-red-700:hover{--tw-bg-opacity:1;background-color:rgb(185 28 28 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-200:hover{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-800:hover{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-900:hover{--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.hover\:text-blue-600:hover{--tw-text-opacity:1;color:rgb(37 99 235 / var(--tw-text-opacity, 1))}.hover\:text-slate-900:hover{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.focus\:border-blue-500:focus{--tw-border-opacity:1;border-color:rgb(59 130 246 / var(--tw-border-opacity, 1))}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.focus\:ring-blue-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(59 130 246 / var(--tw-ring-opacity, 1))}.active\:scale-\[0\.99\]:active{--tw-scale-x:0.99;--tw-scale-y:0.99;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.disabled\:cursor-not-allowed:disabled{cursor:not-allowed}.disabled\:opacity-50:disabled{opacity:0.5}@media (min-width: 640px){.sm\:flex{display:flex}.sm\:max-w-md{max-width:28rem}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:gap-3{gap:0.75rem}.sm\:p-6{padding:1.5rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}.sm\:text-xl{font-size:1.25rem;line-height:1.75rem}}@media (min-width: 1024px){.lg\:col-span-4{grid-column:span 4 / span 4}.lg\:col-span-8{grid-column:span 8 / span 8}.lg\:grid-cols-12{grid-template-columns:repeat(12, minmax(0, 1fr))}.lg\:px-8{padding-left:2rem;padding-right:2rem}}@media (min-width: 1280px){.xl\:grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}}</style></head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
-
-    <!-- Toast Notification Container -->
-    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+</head>
+<body class="text-slate-800 antialiased selection:bg-blue-100 selection:text-blue-900">
 
     <!-- Top Navigation Bar -->
-    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm no-print">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <!-- Brand -->
-            <div class="flex items-center gap-3">
-                <div class="bg-blue-600 text-white p-2 rounded-xl shadow-sm">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="qr-code" aria-hidden="true" class="lucide lucide-qr-code w-6 h-6"><rect width="5" height="5" x="3" y="3" rx="1"></rect><rect width="5" height="5" x="16" y="3" rx="1"></rect><rect width="5" height="5" x="3" y="16" rx="1"></rect><path d="M21 16h-3a2 2 0 0 0-2 2v3"></path><path d="M21 21v.01"></path><path d="M12 7v3a2 2 0 0 1-2 2H7"></path><path d="M3 12h.01"></path><path d="M12 3h.01"></path><path d="M12 16v.01"></path><path d="M16 12h1"></path><path d="M21 12v.01"></path><path d="M12 21v-1"></path></svg>
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+            <!-- Shop Brand -->
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-xl flex items-center justify-center text-white shadow-sm shrink-0">
+                    <i data-lucide="qr-code" class="w-6 h-6"></i>
                 </div>
-                <div>
-                    <h1 class="font-bold text-base sm:text-xl text-slate-900 leading-tight">NARUR CYBERCAFE <span class="text-blue-600 font-semibold text-sm sm:text-base">/ Sp Enterprise</span></h1>
-                    <p class="text-xs text-slate-500 bengali">দ্রুত QR ডকুমেন্ট ট্রান্সফার পোর্টাল</p>
+                <div class="truncate">
+                    <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 truncate">
+                        NARUR CYBERCAFE <span class="text-blue-600 font-bold">/ Sp Enterprise</span>
+                    </h1>
+                    <p class="text-[11px] sm:text-xs text-slate-500 bengali truncate">দ্রুত QR ডকুমেন্ট ট্রান্সফার পোর্টাল</p>
                 </div>
             </div>
 
-            <!-- Mode Switcher & Audio Control -->
-            <div class="flex items-center gap-2 sm:gap-3">
-                <button id="sound-toggle-btn" onclick="toggleSound()" title="Toggle Notification Sound" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 transition">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="volume-2" aria-hidden="true" class="lucide lucide-volume-2 w-3.5 h-3.5"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"></path><path d="M16 9a5 5 0 0 1 0 6"></path><path d="M19.364 18.364a9 9 0 0 0 0-12.728"></path></svg>
+            <!-- Mode Switcher & Controls -->
+            <div class="flex items-center gap-2 shrink-0">
+                <button id="sound-toggle-btn" onclick="toggleSound()" title="Notification Sound" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition">
+                    <i data-lucide="volume-2" class="w-4 h-4"></i>
                     <span>Sound On</span>
                 </button>
 
                 <div class="bg-slate-100 p-1 rounded-xl flex items-center border border-slate-200">
-                    <button id="tab-pc" onclick="switchMode('pc')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-blue-600 shadow-sm">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="monitor" aria-hidden="true" class="lucide lucide-monitor w-4 h-4"><rect width="20" height="14" x="2" y="3" rx="2"></rect><line x1="8" x2="16" y1="21" y2="21"></line><line x1="12" x2="12" y1="17" y2="21"></line></svg>
-                        <span>PC Dashboard</span>
+                    <button id="tab-pc-btn" onclick="switchMode('pc')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-xs transition">
+                        <i data-lucide="monitor" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">PC Dashboard</span>
+                        <span class="sm:hidden">PC</span>
                     </button>
-                    <button id="tab-customer" onclick="switchMode('customer')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="smartphone" aria-hidden="true" class="lucide lucide-smartphone w-4 h-4"><rect x="6" y="2" width="12" height="20" rx="2" ry="2"></rect><path d="M12 18h.01"></path></svg>
-                        <span>Customer View</span>
+                    <button id="tab-customer-btn" onclick="switchMode('customer')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+                        <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">Customer View</span>
+                        <span class="sm:hidden">Mobile</span>
                     </button>
                 </div>
             </div>
         </div>
     </header>
 
-    <!-- Main Content Area -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-
-        <!-- ========================================== -->
-        <!-- VIEW 1: PC DASHBOARD (SHOP COUNTER VIEW)   -->
-        <!-- ========================================== -->
-        <div id="pc-view" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- ===================================================================== -->
+    <!-- 1. PC DASHBOARD VIEW (SHOP RECEIVER PANEL)                            -->
+    <!-- ===================================================================== -->
+    <main id="pc-dashboard-view" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             
-            <!-- Left Column: QR Code & Setup Card (4 cols) -->
-            <div class="lg:col-span-4 space-y-6">
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 text-center">
-                    <div class="inline-flex items-center gap-1.5 bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-semibold mb-3">
-                        <span id="live-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-                        <span>LIVE SHOP RECEIVER</span>
+            <!-- Left Column: Shop QR Code (4 Columns) -->
+            <div class="lg:col-span-4 space-y-5">
+                <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 text-center relative overflow-hidden">
+                    <!-- Live Status Badge -->
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold mb-4">
+                        <span id="receiver-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+                        <span id="receiver-badge-text">CONNECTING RECEIVER...</span>
                     </div>
-                    
-                    <h2 class="text-lg font-bold text-slate-900 bengali">ডকুমেন্ট পাঠাতে QR স্ক্যান করুন</h2>
-                    <p class="text-xs text-slate-500 mt-1 mb-5">Scan with phone camera or Google Lens</p>
+
+                    <h2 class="text-xl font-bold text-slate-900 bengali">ডকুমেন্ট পাঠাতে QR স্ক্যান করুন</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Scan with phone camera or Google Lens</p>
 
                     <!-- QR Code Box -->
-                    <div class="bg-white p-4 rounded-2xl border-2 border-dashed border-blue-200 inline-block shadow-inner mb-4">
-                        <div id="qrcode" class="w-52 h-52 flex items-center justify-center" title="blob:https://52nbxa1fwkeica5nxva5dj00omugis2exs6ok9akmoaqlaqbll-h1039199418.scf.usercontent.goog/17bcd80e-b0dd-4521-8aec-ae2d244d556d?mode=upload&amp;shop=narur&amp;session=NARUR-LWG6"></div>
+                    <div class="my-5 mx-auto w-56 h-56 p-3.5 bg-white border-2 border-dashed border-blue-200 rounded-2xl flex items-center justify-center shadow-inner relative">
+                        <div id="shop-qr-container" class="flex items-center justify-center"></div>
                     </div>
 
-                    <!-- Session Info -->
-                    <div class="bg-slate-50 rounded-xl p-3 mb-4 border border-slate-100">
-                        <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Shop Session ID</p>
+                    <!-- Session ID Display -->
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl py-2.5 px-4 mb-4">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">SHOP SESSION ID</p>
                         <div class="flex items-center justify-center gap-2 mt-0.5">
-                            <span id="display-session-id" class="font-mono font-bold text-base text-slate-800 tracking-wider">NARUR-LWG6</span>
-                            <button onclick="generateNewSession()" title="Generate New Session ID" class="text-slate-400 hover:text-blue-600 p-1 rounded-lg transition">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="refresh-cw" aria-hidden="true" class="lucide lucide-refresh-cw w-3.5 h-3.5"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg>
+                            <span id="session-id-display" class="text-sm font-extrabold font-mono text-slate-800 tracking-wider">NARUR-XXXX</span>
+                            <button onclick="regenerateSession()" title="New Session ID" class="text-slate-400 hover:text-blue-600 p-1 rounded-lg transition">
+                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
                             </button>
                         </div>
                     </div>
 
-                    <!-- Action Buttons -->
+                    <!-- Print & Copy Link Buttons -->
                     <div class="grid grid-cols-2 gap-2.5">
-                        <button onclick="printPoster()" class="flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-medium py-2.5 px-4 rounded-xl text-xs sm:text-sm transition shadow-sm">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="printer" aria-hidden="true" class="lucide lucide-printer w-4 h-4"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"></path><rect x="6" y="14" width="12" height="8" rx="1"></rect></svg>
+                        <button onclick="printPoster()" class="flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition shadow-xs">
+                            <i data-lucide="printer" class="w-4 h-4"></i>
                             <span>Print QR</span>
                         </button>
-                        <button onclick="copyUploadLink()" class="flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition border border-blue-200">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="copy" aria-hidden="true" class="lucide lucide-copy w-4 h-4"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>
+                        <button onclick="copyUploadLink()" class="flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-blue-600 border border-blue-200 font-semibold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition">
+                            <i data-lucide="copy" class="w-4 h-4"></i>
                             <span>Copy Link</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- 100% Lifetime Free Hosting Guide Card (GitHub Pages / Cloudflare / Netlify Public Link) -->
-                <div class="bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200 rounded-2xl p-5 space-y-3 shadow-sm">
-                    <h3 class="font-bold text-sm text-emerald-950 flex items-center gap-2 bengali">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="badge-check" aria-hidden="true" class="lucide lucide-badge-check w-4 h-4 text-emerald-600 shrink-0"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76"></path><path d="m16 9-5.5 5.5L8 12"></path></svg>
-                        <span>১০০% সারাজীবন ফ্রি (কোনো টাকা লাগবে না):</span>
-                    </h3>
-                    <p class="text-xs text-slate-700 bengali leading-relaxed">
-                        <strong>সহজ উপায় ১ (GitHub Pages - Lifetime Free):</strong><br>
-                        ১. নিচ থেকে <strong>index.html</strong> ফাইলটি ডাউনলোড করুন।<br>
-                        ২. <a href="https://github.com" target="_blank" class="underline font-bold text-emerald-700" rel="noopener noreferrer">github.com</a>-এ ফ্রি অ্যাকাউন্ট খুলে একটি <strong>Public Repository</strong> তৈরি করুন এবং <code>index.html</code> আপলোড করুন।<br>
-                        ৩. Repository-র <strong>Settings → Pages</strong> থেকে Branch <code>main</code> সিলেক্ট করে Save করুন—একটি স্থায়ী ফ্রি লিঙ্ক তৈরি হবে, যেখানে কাস্টমারের কোনো Sign-In লাগবে না!<br><br>
-                        <strong>সহজ উপায় ২ (Netlify-এর আসল পাবলিক লিঙ্ক):</strong><br>
-                        আপনি যে সাইটটি Netlify-তে আপলোড করেছেন, তার ড্যাশবোর্ডে সবুজ রঙের যে <strong><code>https://...netlify.app</code></strong> লিঙ্কটি দেখাচ্ছে শুধু সেটিই ওপেন করুন (<code>app.netlify.com</code> লিঙ্কটি নয়)—এটিও একদম ফ্রি এবং কাস্টমারের Sign-In চাইবে না!
-                    </p>
-                    <div class="grid grid-cols-2 gap-2">
-                        <button onclick="downloadCleanHtmlFile()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm transition bengali">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="download" aria-hidden="true" class="lucide lucide-download w-4 h-4"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg>
-                            <span>Download index.html</span>
-                        </button>
-                        <button onclick="downloadNetlifyReadyZip()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm transition bengali">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="file-archive" aria-hidden="true" class="lucide lucide-file-archive w-4 h-4"><path d="M13.659 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v11.5"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M8 12v-1"></path><path d="M8 18v-2"></path><path d="M8 7V6"></path><circle cx="8" cy="20" r="2"></circle></svg>
-                            <span>Download ZIP</span>
                         </button>
                     </div>
                 </div>
             </div>
 
-            <!-- Right Column: Received Documents Feed (8 cols) -->
+            <!-- Right Column: Received Documents (8 Columns) -->
             <div class="lg:col-span-8">
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 min-h-[540px] flex flex-col">
-                    <!-- Header -->
-                    <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-100">
-                        <div class="flex items-center gap-2.5">
-                            <div class="bg-emerald-100 text-emerald-600 p-2 rounded-xl">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="inbox" aria-hidden="true" class="lucide lucide-inbox w-5 h-5"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11"></path></svg>
+                <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-6 min-h-[500px] flex flex-col">
+                    <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                                <i data-lucide="inbox" class="w-5 h-5"></i>
                             </div>
                             <div>
-                                <h2 class="font-bold text-lg text-slate-900 bengali">রিসিভ হওয়া ডকুমেন্টস</h2>
+                                <h2 class="text-base sm:text-lg font-bold text-slate-900 bengali">রিসিভ হওয়া ডকুমেন্টস</h2>
                                 <p class="text-xs text-slate-500">Customer uploads appear here automatically</p>
                             </div>
                         </div>
 
                         <div class="flex items-center gap-2">
-                            <span id="doc-count-badge" class="bg-slate-100 text-slate-700 font-semibold text-xs px-3 py-1.5 rounded-xl">0 Files</span>
-                            <button id="clear-all-btn" onclick="confirmClearAll()" class="hidden items-center gap-1.5 bg-red-50 hover:bg-red-100 text-red-600 font-medium text-xs px-3 py-1.5 rounded-xl transition border border-red-200">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="trash-2" aria-hidden="true" class="lucide lucide-trash-2 w-3.5 h-3.5"><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                                <span>Clear All</span>
+                            <span id="file-count-badge" class="px-3 py-1 bg-slate-100 text-slate-700 rounded-full text-xs font-bold">0 Files</span>
+                            <button id="download-all-btn" onclick="downloadAllZip()" class="hidden items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold transition">
+                                <i data-lucide="archive" class="w-3.5 h-3.5"></i>
+                                <span>ZIP All</span>
+                            </button>
+                            <button id="clear-all-btn" onclick="clearAllDocuments()" class="hidden items-center gap-1.5 px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl text-xs font-semibold transition">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                <span>Clear</span>
                             </button>
                         </div>
                     </div>
 
-                    <!-- Connection Status Indicator -->
-                    <div id="sync-status-bar" class="mb-4 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-2 bengali"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="info" aria-hidden="true" class="lucide lucide-info w-4 h-4 text-amber-600 shrink-0"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg><span>লোকাল প্রিভিউ চলছে: মোবাইল থেকে QR স্ক্যান করতে ফাইলটি ডাউনলোড করে GitHub Pages-এ আপলোড করুন।</span></div>
+                    <!-- Connection Status Banner -->
+                    <div id="connection-banner" class="mt-4 px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium flex items-center gap-2 bengali">
+                        <i data-lucide="loader-2" class="w-4 h-4 animate-spin shrink-0"></i>
+                        <span>ক্লাউড রিসিভার চালু হচ্ছে... অনুগ্রহ করে ২ সেকেন্ড অপেক্ষা করুন।</span>
+                    </div>
 
                     <!-- Empty State -->
-                    <div id="empty-state" class="flex-1 flex flex-col items-center justify-center text-center py-12 px-4">
-                        <div class="bg-slate-100 p-4 rounded-full mb-4 text-slate-400">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="file-up" aria-hidden="true" class="lucide lucide-file-up w-10 h-10"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M12 12v6"></path><path d="m15 15-3-3-3 3"></path></svg>
+                    <div id="empty-docs-state" class="flex-1 flex flex-col items-center justify-center text-center py-12 px-4">
+                        <div class="w-16 h-16 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mb-4">
+                            <i data-lucide="upload-cloud" class="w-8 h-8"></i>
                         </div>
-                        <h3 class="font-bold text-slate-700 text-base bengali">এখনও কোনো ডকুমেন্ট আসেনি</h3>
+                        <h3 class="text-base font-bold text-slate-700 bengali">এখনও কোনো ডকুমেন্ট আসেনি</h3>
                         <p class="text-xs text-slate-500 max-w-sm mt-1 bengali">
                             কাস্টমারকে বামদিকের QR কোডটি স্ক্যান করতে বলুন অথবা উপরের <strong>Customer View</strong> ট্যাবে গিয়ে নিজে টেস্ট করে দেখুন।
                         </p>
                     </div>
 
-                    <!-- Documents Grid -->
-                    <div id="documents-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 hidden"></div>
+                    <!-- Received Files List -->
+                    <div id="received-docs-list" class="hidden mt-4 grid grid-cols-1 md:grid-cols-2 gap-4"></div>
                 </div>
             </div>
         </div>
+    </main>
 
-        <!-- ========================================== -->
-        <!-- VIEW 2: CUSTOMER MOBILE UPLOAD VIEW        -->
-        <!-- ========================================== -->
-        <div id="customer-view" class="hidden max-w-md mx-auto">
-            <div class="bg-white rounded-3xl border border-slate-200 shadow-lg overflow-hidden">
-                <!-- Header Banner -->
-                <div class="bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-6 text-white text-center">
-                    <div class="bg-white/20 w-12 h-12 rounded-2xl flex items-center justify-center mx-auto mb-3 backdrop-blur-sm">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="upload-cloud" aria-hidden="true" class="lucide lucide-upload-cloud w-6 h-6 text-white"><path d="M12 13v8"></path><path d="M5 16.75A7 7 0 1 1 15.71 9h1.79a4.5 4.5 0 0 1 1.5 8.742"></path><path d="m9 16 3-3 3 3"></path></svg>
-                    </div>
-                    <h2 class="text-xl font-bold bengali">দোকানে ডকুমেন্ট পাঠান</h2>
-                    <p class="text-xs text-blue-100 mt-0.5">Send Documents to NARUR CYBERCAFE / Sp Enterprise</p>
-                    <div class="mt-3 inline-flex items-center gap-1.5 bg-black/20 px-3 py-1 rounded-full text-[11px] font-mono">
-                        <span>Shop ID:</span>
-                        <span id="customer-session-display" class="font-bold">NARUR-LWG6</span>
-                    </div>
+    <!-- ===================================================================== -->
+    <!-- 2. CUSTOMER MOBILE VIEW (CLEAN DOCUMENT UPLOAD ONLY)                  -->
+    <!-- ===================================================================== -->
+    <main id="customer-mobile-view" class="hidden max-w-lg mx-auto px-4 py-6">
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-lg overflow-hidden">
+            
+            <!-- Mobile Header Banner -->
+            <div class="bg-gradient-to-r from-blue-600 to-indigo-700 p-6 text-white text-center">
+                <span class="inline-block px-3 py-1 bg-white/15 backdrop-blur-xs rounded-full text-[11px] font-bold tracking-wide uppercase mb-2">
+                    NARUR CYBERCAFE / Sp Enterprise
+                </span>
+                <h2 class="text-xl sm:text-2xl font-bold bengali">দোকানে ডকুমেন্ট পাঠান</h2>
+                <p class="text-xs text-blue-100 mt-1 bengali">কোনো লগইন বা অ্যাপ ছাড়াই সরাসরি ফাইল পাঠান</p>
+                
+                <!-- Live Server Connection Pill -->
+                <div id="mobile-conn-pill" class="mt-3 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/20 border border-amber-300/40 text-amber-100 text-xs font-semibold bengali">
+                    <span id="mobile-conn-dot" class="w-2 h-2 rounded-full bg-amber-300 animate-ping"></span>
+                    <span id="mobile-conn-text">সার্ভারের সাথে যুক্ত হচ্ছে...</span>
                 </div>
+            </div>
 
-                <!-- Connection Banner on Mobile -->
-                <div id="customer-conn-status" class="bg-blue-50 border-b border-blue-100 px-4 py-2 text-center text-xs text-blue-800 bengali">
-                    PC-র সাথে সংযোগ পরীক্ষা করা হচ্ছে...
-                </div>
-
-                <!-- Upload Form Area -->
-                <div id="upload-form-container" class="p-6 space-y-5">
-                    <!-- Step 1: Customer Name / Phone -->
+            <!-- Upload Form Body -->
+            <div class="p-5 sm:p-6">
+                <form id="customer-upload-form" class="space-y-4">
+                    
+                    <!-- Customer Name -->
                     <div>
-                        <label class="block text-sm font-bold text-slate-700 mb-1.5 bengali">
-                            আপনার নাম বা মোবাইল নম্বর লিখুন <span class="text-red-500">*</span>
-                        </label>
-                        <div class="relative">
-                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="user" aria-hidden="true" class="lucide lucide-user w-4 h-4"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-                            </div>
-                            <input type="text" id="customer-name-input" placeholder="যেমন: রাহুল দাস / 9876543210" class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition bengali">
-                        </div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5 bengali">আপনার নাম (Customer Name)</label>
+                        <input type="text" id="customer-name-input" placeholder="যেমন: রাহুল দাস (না লিখলেও চলবে)" 
+                            class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none bengali">
                     </div>
 
-                    <!-- Step 2: Camera Capture & File Picker Dropzone -->
+                    <!-- Print / Service Note -->
                     <div>
-                        <label class="block text-sm font-bold text-slate-700 mb-1.5 bengali">
-                            ডকুমেন্ট বা ছবি সিলেক্ট করুন <span class="text-red-500">*</span>
-                        </label>
-                        
-                        <div class="grid grid-cols-2 gap-2.5 mb-2.5">
-                            <label for="camera-input" class="flex items-center justify-center gap-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-semibold py-2.5 px-3 rounded-xl text-xs sm:text-sm cursor-pointer transition bengali">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="camera" aria-hidden="true" class="lucide lucide-camera w-4 h-4"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"></path><circle cx="12" cy="13" r="3"></circle></svg>
-                                <span>ছবি তুলুন (Camera)</span>
-                                <input type="file" id="camera-input" accept="image/*" capture="environment" class="hidden">
-                            </label>
-                            <label for="file-input" class="flex items-center justify-center gap-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-semibold py-2.5 px-3 rounded-xl text-xs sm:text-sm cursor-pointer transition bengali">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="folder-open" aria-hidden="true" class="lucide lucide-folder-open w-4 h-4"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"></path></svg>
-                                <span>গ্যালারি / PDF</span>
-                            </label>
-                        </div>
-
-                        <label for="file-input" id="drop-zone" class="border-2 border-dashed border-blue-300 bg-blue-50/40 hover:bg-blue-50 rounded-2xl p-5 flex flex-col items-center justify-center text-center cursor-pointer transition">
-                            <div class="bg-blue-100 text-blue-600 p-2.5 rounded-full mb-2">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="file-plus-2" aria-hidden="true" class="lucide lucide-file-plus-2 w-5 h-5"><path d="M11.35 22H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v5.35"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M14 19h6"></path><path d="M17 16v6"></path></svg>
-                            </div>
-                            <p class="text-sm font-bold text-slate-800 bengali">একাধিক ফাইল বাছাই করতে এখানে টাচ করুন</p>
-                            <p class="text-xs text-slate-500 mt-0.5">JPG, PNG, WEBP বা PDF (Auto-compressed)</p>
-                            <input type="file" id="file-input" multiple="" accept="image/jpeg,image/png,image/webp,application/pdf" class="hidden">
-                        </label>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5 bengali">কাজের বিবরণ (Print / Xerox / Online Form)</label>
+                        <input type="text" id="customer-note-input" placeholder="যেমন: ২ কপি কালার প্রিন্ট, আধার কার্ড..." 
+                            class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none bengali">
                     </div>
 
-                    <!-- Selected Files Preview Queue -->
-                    <div id="selected-files-list" class="space-y-2 hidden"></div>
+                    <!-- File Dropzone / Picker -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5 bengali">ডকুমেন্ট বা ছবি সিলেক্ট করুন *</label>
+                        <label for="mobile-file-input" class="flex flex-col items-center justify-center border-2 border-dashed border-blue-300 bg-blue-50/50 hover:bg-blue-50 rounded-2xl p-6 cursor-pointer transition text-center">
+                            <div class="w-12 h-12 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mb-2">
+                                <i data-lucide="file-plus-2" class="w-6 h-6"></i>
+                            </div>
+                            <span class="text-sm font-bold text-blue-700 bengali">গ্যালারি বা ফাইল থেকে বেছে নিন</span>
+                            <span class="text-[11px] text-slate-500 mt-0.5">Photo (JPG/PNG), PDF, Word (Max 15MB)</span>
+                            <input type="file" id="mobile-file-input" multiple accept="image/*,.pdf,.doc,.docx" class="hidden">
+                        </label>
+
+                        <!-- Selected Files Preview -->
+                        <div id="selected-files-list" class="hidden mt-3 space-y-2"></div>
+                    </div>
 
                     <!-- Upload Progress Bar -->
-                    <div id="upload-progress-container" class="hidden space-y-1.5">
-                        <div class="flex justify-between text-xs font-semibold text-blue-700">
-                            <span id="upload-status-text" class="bengali">আপলোড হচ্ছে...</span>
+                    <div id="upload-progress-wrap" class="hidden space-y-1.5">
+                        <div class="flex justify-between text-xs font-semibold text-blue-700 bengali">
+                            <span id="upload-status-text">ডকুমেন্ট পাঠানো হচ্ছে...</span>
                             <span id="upload-percent-text">0%</span>
                         </div>
                         <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
-                            <div id="upload-progress-bar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                            <div id="upload-progress-bar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-200" style="width: 0%"></div>
                         </div>
                     </div>
 
                     <!-- Submit Button -->
-                    <button id="send-files-btn" onclick="handleUpload()" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold py-3.5 px-6 rounded-xl shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 text-base transition disabled:opacity-50 disabled:cursor-not-allowed">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="send" aria-hidden="true" class="lucide lucide-send w-5 h-5"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z"></path><path d="M20.7 3.3 9.34 14.66"></path></svg>
-                        <span class="bengali">Send to PC (কম্পিউটারে পাঠান)</span>
+                    <button type="submit" id="send-to-pc-btn" class="w-full py-3.5 px-6 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-white font-bold rounded-2xl text-sm sm:text-base shadow-md flex items-center justify-center gap-2 transition bengali">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                        <span>PC-তে ডকুমেন্ট পাঠান (Send to PC)</span>
                     </button>
-                </div>
+                </form>
 
                 <!-- Upload Success Screen -->
-                <div id="upload-success-screen" class="hidden p-8 text-center space-y-4">
+                <div id="upload-success" class="hidden text-center py-8 space-y-4">
                     <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="check-circle-2" aria-hidden="true" class="lucide lucide-check-circle-2 w-10 h-10"><circle cx="12" cy="12" r="10"></circle><path d="m16 9-5.5 5.5L8 12"></path></svg>
+                        <i data-lucide="check-circle-2" class="w-9 h-9"></i>
                     </div>
-                    <h3 class="text-xl font-bold text-slate-900 bengali">সফলভাবে পাঠানো হয়েছে!</h3>
-                    <p class="text-sm text-slate-600 bengali">
-                        আপনার ডকুমেন্ট দোকানের কম্পিউটারে পৌঁছে গেছে। কাউন্টারে আপনার নাম বলুন।
-                    </p>
-                    <button onclick="resetCustomerForm()" class="mt-4 w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-5 rounded-xl text-sm transition bengali">
-                        আরও ডকুমেন্ট পাঠান (Send More)
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-800 bengali">ডকুমেন্ট সফলভাবে পাঠানো হয়েছে!</h3>
+                        <p class="text-sm text-slate-500 mt-1 bengali">আপনার ফাইলগুলো <span class="font-semibold text-slate-700">NARUR CYBERCAFE</span>-এর PC-তে পৌঁছে গেছে।</p>
+                    </div>
+
+                    <button id="send-more-btn" type="button" onclick="resetCustomerForm()" class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl text-sm transition bengali">
+                        আরও ডকুমেন্ট পাঠান
                     </button>
                 </div>
             </div>
         </div>
-
     </main>
 
-    <!-- Hidden Printable QR Poster Section -->
-    <div id="printable-poster" class="hidden">
-        <div class="border-4 border-slate-900 rounded-3xl p-10 max-w-lg w-full text-center bg-white">
-            <div class="bg-blue-600 text-white inline-block px-6 py-2 rounded-full font-bold text-lg mb-4">
-                NARUR CYBERCAFE / Sp Enterprise
-            </div>
-            <h1 class="text-3xl font-extrabold text-slate-900 mb-2 bengali">ডকুমেন্ট পাঠাতে স্ক্যান করুন</h1>
-            <h2 class="text-xl font-bold text-slate-700 mb-6">Scan QR to Send Documents</h2>
-            
-            <div class="p-4 border-2 border-slate-300 rounded-2xl inline-block mb-6">
-                <div id="print-qrcode-container" title="blob:https://52nbxa1fwkeica5nxva5dj00omugis2exs6ok9akmoaqlaqbll-h1039199418.scf.usercontent.goog/17bcd80e-b0dd-4521-8aec-ae2d244d556d?mode=upload&amp;shop=narur&amp;session=NARUR-LWG6"></div>
-            </div>
-
-            <p class="text-lg font-semibold text-slate-800 bengali mb-1">১. ফোনের ক্যামেরা বা Google Lens দিয়ে স্ক্যান করুন</p>
-            <p class="text-lg font-semibold text-slate-800 bengali mb-4">২. আপনার নাম লিখে ছবি বা PDF আপলোড করুন</p>
-            
-            <div class="bg-slate-100 py-2 px-4 rounded-xl inline-block font-mono text-sm font-bold text-slate-700">
-                Shop Session ID: <span id="print-session-id">NARUR-LWG6</span>
-            </div>
-        </div>
-    </div>
-
-    <!-- Image / PDF Full Preview Modal -->
-    <div id="preview-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+    <!-- Document Preview Modal -->
+    <div id="preview-modal" class="hidden fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
             <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
-                <div>
-                    <h3 id="preview-modal-title" class="font-bold text-slate-900 text-sm sm:text-base truncate max-w-xs sm:max-w-md">Document Preview</h3>
-                    <p id="preview-modal-subtitle" class="text-xs text-slate-500">Customer Name</p>
-                </div>
-                <div class="flex items-center gap-2">
-                    <button id="preview-modal-download" class="bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="download" aria-hidden="true" class="lucide lucide-download w-4 h-4"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg>
-                        <span>Download</span>
-                    </button>
-                    <button onclick="closePreviewModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 p-2 rounded-xl transition">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="x" aria-hidden="true" class="lucide lucide-x w-5 h-5"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
-                    </button>
-                </div>
+                <h3 id="preview-modal-title" class="text-sm font-bold text-slate-800 truncate">Document Preview</h3>
+                <button onclick="closePreviewModal()" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
             </div>
-            <div id="preview-modal-body" class="flex-1 overflow-auto bg-slate-100 p-4 flex items-center justify-center">
-                <!-- Preview Image or PDF iframe injected here -->
+            <div id="preview-modal-body" class="flex-1 overflow-auto p-4 bg-slate-100 flex items-center justify-center"></div>
+            <div class="px-5 py-3 border-t border-slate-200 flex justify-end gap-2 bg-white">
+                <button id="preview-print-btn" class="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold flex items-center gap-1.5">
+                    <i data-lucide="printer" class="w-4 h-4"></i> Print
+                </button>
+                <button id="preview-download-btn" class="px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold flex items-center gap-1.5">
+                    <i data-lucide="download" class="w-4 h-4"></i> Download
+                </button>
             </div>
         </div>
     </div>
 
-    <!-- Custom Confirmation Modal -->
-    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4">
-            <div class="flex items-center gap-3 text-red-600">
-                <div class="bg-red-100 p-2.5 rounded-full">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="alert-triangle" aria-hidden="true" class="lucide lucide-alert-triangle w-6 h-6"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>
-                </div>
-                <h3 id="confirm-title" class="font-bold text-lg text-slate-900">Confirm Action</h3>
-            </div>
-            <p id="confirm-message" class="text-sm text-slate-600 bengali">আপনি কি নিশ্চিত?</p>
-            <div class="flex justify-end gap-2.5 pt-2">
-                <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Cancel</button>
-                <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-red-600 hover:bg-red-700 transition">Delete</button>
-            </div>
-        </div>
+    <!-- Printable QR Poster Area (Hidden on Screen, Visible on Print) -->
+    <div id="print-poster-area" class="hidden text-center p-8">
+        <h1 class="text-3xl font-extrabold text-slate-900">NARUR CYBERCAFE / Sp Enterprise</h1>
+        <p class="text-lg text-slate-600 mt-1 bengali">মোবাইল থেকে সরাসরি ডকুমেন্ট পাঠাতে QR কোড স্ক্যান করুন</p>
+        <div id="poster-qr-container" class="my-8 p-6 border-4 border-slate-900 rounded-3xl inline-block"></div>
+        <p id="poster-session-label" class="text-base font-mono font-bold text-slate-700"></p>
+        <p class="text-sm text-slate-500 mt-2">Scan with Phone Camera / Google Lens • No App Required</p>
     </div>
 
-    <!-- Footer -->
-    <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-400 no-print mt-auto">
-        <p>NARUR CYBERCAFE / Sp Enterprise • Secure Instant QR Document Transfer</p>
-    <!-- Reliable Cloud Relay (MQTT WSS) + Direct P2P + Cross-Tab Sync Engine -->
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2 max-w-xs w-full pointer-events-none"></div>
+
     <script>
-        // ---------------------------------------------------------
-        // 1. GLOBAL STATE & SESSION MANAGEMENT
-        // ---------------------------------------------------------
-        let peerInstance = null;
-        let mqttClient = null;
-        let mqttConnected = false;
-        let broadcastChannel = null;
-        let currentMode = 'pc'; // 'pc' or 'customer'
+        // =========================================================================
+        // 1. GLOBAL STATE
+        // =========================================================================
+        let currentMode = 'pc';
         let sessionId = '';
-        let selectedFiles = [];
-        let receivedDocs = [];
         let soundEnabled = true;
 
-        // Parse URL Parameters
-        const urlParams = new URLSearchParams(window.location.search);
-        const paramMode = urlParams.get('mode');
-        const paramSession = urlParams.get('session');
-        const paramShop = urlParams.get('shop');
+        let receivedDocs = [];
+        let selectedFiles = [];
+        let incomingChunks = {};
 
-        function createSessionCode() {
-            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-            let code = 'NARUR-';
-            for (let i = 0; i < 4; i++) {
-                code += chars.charAt(Math.floor(Math.random() * chars.length));
+        let mqttClient = null;
+        let mqttConnected = false;
+        let isSandboxedPreview = false;
+
+        // =========================================================================
+        // 2. SESSION, QR CODE GENERATION, COPY LINK & PRINT POSTER
+        // =========================================================================
+        function getBasePortalUrl() {
+            const href = window.location.href.split('?')[0].split('#')[0];
+            if (href.startsWith('http://') || href.startsWith('https://')) {
+                return href;
             }
-            return code;
-        }
-
-        // Initialize Session ID
-        if (paramSession) {
-            sessionId = paramSession.trim().toUpperCase();
-        } else {
-            let savedSession = null;
-            try { savedSession = localStorage.getItem('narur_qr_session'); } catch(e) {}
-            if (!savedSession) {
-                savedSession = createSessionCode();
-                try { localStorage.setItem('narur_qr_session', savedSession); } catch(e) {}
-            }
-            sessionId = savedSession;
-        }
-
-        if (paramMode === 'upload' || paramShop === 'narur') {
-            currentMode = 'customer';
-        } else {
-            currentMode = 'pc';
-        }
-
-        // ---------------------------------------------------------
-        // 2. UI HELPERS, QR GENERATOR, SOUND & DOWNLOAD EXPORT
-        // ---------------------------------------------------------
-        window.showToast = function(message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            if (!container) return;
-            const toast = document.createElement('div');
-            const bgColors = {
-                success: 'bg-emerald-600 text-white',
-                error: 'bg-red-600 text-white',
-                info: 'bg-slate-800 text-white'
-            };
-            toast.className = `${bgColors[type] || bgColors.info} px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2 transition-all duration-300 pointer-events-auto bengali`;
-            toast.textContent = message;
-            container.appendChild(toast);
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                setTimeout(() => toast.remove(), 300);
-            }, 3500);
-        };
-
-        window.toggleSound = function() {
-            soundEnabled = !soundEnabled;
-            const btn = document.getElementById('sound-toggle-btn');
-            if (!btn) return;
-            if (soundEnabled) {
-                btn.className = "hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 transition";
-                btn.innerHTML = `<i data-lucide="volume-2" class="w-3.5 h-3.5"></i><span>Sound On</span>`;
-                playNotificationSound();
-            } else {
-                btn.className = "hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-500 border border-slate-200 transition";
-                btn.innerHTML = `<i data-lucide="volume-x" class="w-3.5 h-3.5"></i><span>Muted</span>`;
-            }
-            if (typeof lucide !== 'undefined') lucide.createIcons();
-        };
-
-        function playNotificationSound() {
-            if (!soundEnabled) return;
-            try {
-                if (typeof Tone !== 'undefined') {
-                    if (Tone.context.state !== 'running') Tone.start();
-                    const synth = new Tone.Synth().toDestination();
-                    synth.triggerAttackRelease("C5", "16n");
-                    setTimeout(() => synth.triggerAttackRelease("G5", "8n"), 120);
-                }
-            } catch (e) {}
+            return 'https://chakdahademo-prog.github.io/SP-ENTERPRISE/';
         }
 
         function getCustomerUploadUrl() {
-            const baseUrl = window.location.href.split('?')[0].split('#')[0];
-            return `${baseUrl}?mode=upload&shop=narur&session=${encodeURIComponent(sessionId)}`;
+            const base = getBasePortalUrl();
+            const sep = base.includes('?') ? '&' : '?';
+            return `${base}${sep}mode=customer&sid=${encodeURIComponent(sessionId)}`;
         }
 
         function renderQRCodes() {
             const uploadUrl = getCustomerUploadUrl();
-            const qrContainer = document.getElementById('qrcode');
-            const printQrContainer = document.getElementById('print-qrcode-container');
-            const sessionDisplay = document.getElementById('display-session-id');
-            const printSessionDisplay = document.getElementById('print-session-id');
-            const customerSessionDisplay = document.getElementById('customer-session-display');
+            const shopQrEl = document.getElementById('shop-qr-container');
+            const posterQrEl = document.getElementById('poster-qr-container');
+            const sessionLabel = document.getElementById('session-id-display');
+            const posterLabel = document.getElementById('poster-session-label');
 
-            if (sessionDisplay) sessionDisplay.textContent = sessionId;
-            if (printSessionDisplay) printSessionDisplay.textContent = sessionId;
-            if (customerSessionDisplay) customerSessionDisplay.textContent = sessionId;
+            if (sessionLabel) sessionLabel.textContent = sessionId;
+            if (posterLabel) posterLabel.textContent = `SHOP SESSION ID: ${sessionId}`;
 
             if (typeof QRCode !== 'undefined') {
-                if (qrContainer) {
-                    qrContainer.innerHTML = '';
-                    new QRCode(qrContainer, {
+                if (shopQrEl) {
+                    shopQrEl.innerHTML = '';
+                    new QRCode(shopQrEl, {
                         text: uploadUrl,
-                        width: 200,
-                        height: 200,
-                        colorDark: "#0f172a",
-                        colorLight: "#ffffff",
+                        width: 192,
+                        height: 192,
+                        colorDark: '#0f172a',
+                        colorLight: '#ffffff',
                         correctLevel: QRCode.CorrectLevel.M
                     });
                 }
-                if (printQrContainer) {
-                    printQrContainer.innerHTML = '';
-                    new QRCode(printQrContainer, {
+                if (posterQrEl) {
+                    posterQrEl.innerHTML = '';
+                    new QRCode(posterQrEl, {
                         text: uploadUrl,
-                        width: 260,
-                        height: 260,
-                        colorDark: "#000000",
-                        colorLight: "#ffffff",
-                        correctLevel: QRCode.CorrectLevel.H
+                        width: 280,
+                        height: 280,
+                        colorDark: '#0f172a',
+                        colorLight: '#ffffff',
+                        correctLevel: QRCode.CorrectLevel.M
                     });
                 }
             }
         }
 
-        window.generateNewSession = function() {
-            sessionId = createSessionCode();
-            try { localStorage.setItem('narur_qr_session', sessionId); } catch (e) {}
-            receivedDocs = [];
-            renderDashboardDocuments();
+        function regenerateSession() {
+            const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
+            sessionId = `NARUR-${rand}`;
+            try { localStorage.setItem('narur_session_id', sessionId); } catch (e) {}
             renderQRCodes();
-            if (currentMode === 'pc') {
-                initPeerReceiver();
-            } else {
-                initMqttRelay();
-            }
-            showToast(`নতুন Shop ID তৈরি হয়েছে: ${sessionId}`, 'info');
-        };
+            initCloudRelayEngine();
+            showToast(`নতুন Session ID তৈরি হয়েছে: ${sessionId}`, 'info');
+        }
 
-        window.copyUploadLink = function() {
+        function copyTextToClipboard(text, successMsg) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg, 'success');
+            } catch (err) {
+                showToast('কপি করা যায়নি, ম্যানুয়ালি কপি করুন।', 'error');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function copyUploadLink() {
             const url = getCustomerUploadUrl();
-            const tempInput = document.createElement('input');
-            tempInput.value = url;
-            document.body.appendChild(tempInput);
-            tempInput.select();
-            document.execCommand('copy');
-            document.body.removeChild(tempInput);
-            showToast('কাস্টমার আপলোড লিঙ্ক কপি হয়েছে!', 'success');
-        };
+            copyTextToClipboard(url, 'কাস্টমার আপলোড লিঙ্ক কপি হয়েছে!');
+        }
 
-        window.printPoster = function() {
+        function printPoster() {
             renderQRCodes();
-            setTimeout(() => window.print(), 150);
-        };
+            setTimeout(() => window.print(), 200);
+        }
 
-        window.switchMode = function(mode) {
+        // =========================================================================
+        // 3. MODE SWITCHING & WINDOW INITIALIZATION
+        // =========================================================================
+        function switchMode(mode) {
             currentMode = mode;
-            const pcView = document.getElementById('pc-view');
-            const customerView = document.getElementById('customer-view');
-            const tabPc = document.getElementById('tab-pc');
-            const tabCustomer = document.getElementById('tab-customer');
+            const pcView = document.getElementById('pc-dashboard-view');
+            const custView = document.getElementById('customer-mobile-view');
+            const pcBtn = document.getElementById('tab-pc-btn');
+            const custBtn = document.getElementById('tab-customer-btn');
 
-            if (mode === 'pc') {
-                if (pcView) pcView.classList.remove('hidden');
-                if (customerView) customerView.classList.add('hidden');
-                if (tabPc) tabPc.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-blue-600 shadow-sm";
-                if (tabCustomer) tabCustomer.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900";
-                renderQRCodes();
-                initPeerReceiver();
-                renderDashboardDocuments();
-            } else {
+            if (mode === 'customer') {
                 if (pcView) pcView.classList.add('hidden');
-                if (customerView) customerView.classList.remove('hidden');
-                if (tabCustomer) tabCustomer.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-blue-600 shadow-sm";
-                if (tabPc) tabPc.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900";
-                const custDisplay = document.getElementById('customer-session-display');
-                if (custDisplay) custDisplay.textContent = sessionId;
-                initMqttRelay();
-                updateCustomerConnBanner();
-            }
-        };
-
-        function getCleanHtmlSource() {
-            const clone = document.documentElement.cloneNode(true);
-            const qrEl = clone.querySelector('#qrcode');
-            if (qrEl) qrEl.innerHTML = '';
-            const printQrEl = clone.querySelector('#print-qrcode-container');
-            if (printQrEl) printQrEl.innerHTML = '';
-            const toastEl = clone.querySelector('#toast-container');
-            if (toastEl) toastEl.innerHTML = '';
-            return '<!DOCTYPE html>\n' + clone.outerHTML;
-        }
-
-        window.downloadCleanHtmlFile = function() {
-            try {
-                const htmlContent = getCleanHtmlSource();
-                const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = 'index.html';
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                URL.revokeObjectURL(url);
-                showToast('index.html ডাউনলোড হয়েছে! এটি GitHub-এ আপলোড করুন।', 'success');
-            } catch (e) {
-                showToast('ডাউনলোড করতে সমস্যা হয়েছে: ' + e.message, 'error');
-            }
-        };
-
-        window.downloadNetlifyReadyZip = async function() {
-            try {
-                if (typeof JSZip === 'undefined') {
-                    downloadCleanHtmlFile();
-                    return;
-                }
-                const zip = new JSZip();
-                zip.file('index.html', getCleanHtmlSource());
-                zip.file('_redirects', '/* /index.html 200\n');
-                const blob = await zip.generateAsync({ type: 'blob' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = 'narur-cybercafe-site.zip';
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                URL.revokeObjectURL(url);
-                showToast('narur-cybercafe-site.zip ডাউনলোড হয়েছে!', 'success');
-            } catch (e) {
-                showToast('ZIP তৈরি করতে সমস্যা হয়েছে: ' + e.message, 'error');
-            }
-        };
-
-        // ---------------------------------------------------------
-        // 3. DUAL-ENGINE LIVE RECEIVER (MQTT CLOUD RELAY + P2P + CROSS-TAB)
-        // ---------------------------------------------------------
-        function updateStatusBanner(type, text) {
-            const statusBar = document.getElementById('sync-status-bar');
-            if (!statusBar) return;
-            if (type === 'success') {
-                statusBar.className = "mb-4 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2 bengali";
-                statusBar.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4 text-emerald-600 shrink-0"></i><span>${text}</span>`;
-            } else if (type === 'warning') {
-                statusBar.className = "mb-4 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-2 bengali";
-                statusBar.innerHTML = `<i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0"></i><span>${text}</span>`;
+                if (custView) custView.classList.remove('hidden');
+                if (custBtn) custBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-xs transition';
+                if (pcBtn) pcBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
             } else {
-                statusBar.className = "mb-4 px-3 py-2 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 text-xs flex items-center gap-2 bengali";
-                statusBar.innerHTML = `<i data-lucide="radio" class="w-4 h-4 text-blue-600 animate-pulse shrink-0"></i><span>${text}</span>`;
+                if (custView) custView.classList.add('hidden');
+                if (pcView) pcView.classList.remove('hidden');
+                if (pcBtn) pcBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-xs transition';
+                if (custBtn) custBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
             }
-            if (typeof lucide !== 'undefined') lucide.createIcons();
+            if (window.lucide) lucide.createIcons();
         }
 
-        function updateCustomerConnBanner() {
-            const banner = document.getElementById('customer-conn-status');
-            if (!banner) return;
-            if (mqttConnected) {
-                banner.className = "bg-emerald-50 border-b border-emerald-100 px-4 py-2 text-center text-xs text-emerald-800 font-semibold bengali";
-                banner.textContent = "✓ Live Server Connected — মোবাইল ডেটা বা Wi-Fi থেকে ফাইল পাঠানোর জন্য প্রস্তুত";
-            } else if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
-                banner.className = "bg-blue-50 border-b border-blue-100 px-4 py-2 text-center text-xs text-blue-800 font-medium bengali";
-                banner.textContent = "NARUR CYBERCAFE সার্ভারের সাথে যুক্ত হচ্ছে...";
+        window.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            const urlMode = params.get('mode');
+            const urlSid = params.get('sid');
+
+            if (urlSid) {
+                sessionId = urlSid;
             } else {
-                banner.className = "bg-blue-50 border-b border-blue-100 px-4 py-2 text-center text-xs text-blue-800 bengali";
-                banner.textContent = "Same-Browser Demo Mode (মোবাইল থেকে পাঠাতে সাইটটি অনলাইনে হোস্ট করুন)";
-            }
-        }
-
-        function initBroadcastChannel() {
-            try {
-                if ('BroadcastChannel' in window) {
-                    broadcastChannel = new BroadcastChannel('narur_cybercafe_channel');
-                    broadcastChannel.onmessage = (event) => {
-                        const msg = event.data;
-                        if (msg && msg.type === 'NEW_DOC' && msg.doc.sessionId === sessionId) {
-                            handleIncomingDocument(msg.doc);
-                        }
-                    };
+                try {
+                    sessionId = localStorage.getItem('narur_session_id') || '';
+                } catch (e) {}
+                if (!sessionId) {
+                    const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
+                    sessionId = `NARUR-${rand}`;
+                    try { localStorage.setItem('narur_session_id', sessionId); } catch (e) {}
                 }
-            } catch (e) {}
-        }
-
-        function handleIncomingDocument(newDoc) {
-            if (receivedDocs.some(d => d.id === newDoc.id)) return;
-            receivedDocs.unshift(newDoc);
-            renderDashboardDocuments();
-            if (currentMode === 'pc') {
-                playNotificationSound();
-                showToast(`নতুন ফাইল এসেছে: ${newDoc.customerName} (${newDoc.fileName})`, 'success');
             }
-        }
 
-        function getMqttTopic() {
-            return `narur_cybercafe/sp_enterprise/v1/${sessionId.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
-        }
+            renderQRCodes();
+            setupMobileFileListeners();
+            initCloudRelayEngine();
 
-        function initMqttRelay() {
-            if (typeof mqtt === 'undefined') return;
+            if (urlMode === 'customer') {
+                switchMode('customer');
+            } else {
+                switchMode('pc');
+            }
+            if (window.lucide) lucide.createIcons();
+        });
+
+        // =========================================================================
+        // 4. DUAL-BROKER CLOUD RELAY + CHUNKED TRANSFER ENGINE
+        // =========================================================================
+        function initCloudRelayEngine() {
             if (mqttClient) {
                 try { mqttClient.end(true); } catch (e) {}
-                mqttClient = null;
-                mqttConnected = false;
             }
 
-            const clientId = 'narur_' + Math.random().toString(16).slice(2, 10);
-            // Public EMQX Secure WebSocket Broker (Works reliably on Mobile Data & Broadband)
-            mqttClient = mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
-                clientId: clientId,
-                clean: true,
-                connectTimeout: 8000,
-                reconnectPeriod: 2000
-            });
-
-            mqttClient.on('connect', () => {
-                mqttConnected = true;
-                const topic = getMqttTopic();
-                if (currentMode === 'pc') {
-                    mqttClient.subscribe(topic, { qos: 1 }, (err) => {
-                        if (!err) {
-                            updateStatusBanner('success', 'Live Cloud + P2P Receiver Active! মোবাইল ডেটা বা Wi-Fi থেকে স্ক্যান করলেই ফাইল চলে আসবে।');
-                        }
-                    });
-                } else {
-                    updateCustomerConnBanner();
-                }
-            });
-
-            mqttClient.on('message', (topic, message) => {
-                if (currentMode !== 'pc') return;
-                try {
-                    const payload = JSON.parse(message.toString());
-                    if (payload && payload.type === 'UPLOAD_DOC' && payload.doc) {
-                        handleIncomingDocument(payload.doc);
-                    }
-                } catch (e) {
-                    console.error('Payload parse error:', e);
-                }
-            });
-
-            mqttClient.on('offline', () => {
+            // Detect restricted Canvas/iframe preview environments where external WebSockets are blocked
+            const proto = window.location.protocol;
+            const host = window.location.hostname;
+            if (proto === 'about:' || proto === 'blob:' || proto === 'data:' || !host || host.includes('usercontent') || host.includes('webcontainer')) {
+                isSandboxedPreview = true;
                 mqttConnected = false;
-                updateCustomerConnBanner();
-            });
-        }
-
-        function initPeerReceiver() {
-            const isWebHosted = (window.location.protocol === 'http:' || window.location.protocol === 'https:');
-            
-            if (!isWebHosted) {
-                updateStatusBanner('warning', 'লোকাল প্রিভিউ চলছে: মোবাইল থেকে QR স্ক্যান করতে ফাইলটি ডাউনলোড করে GitHub Pages-এ আপলোড করুন।');
+                updateConnectionUI(false, true);
                 return;
             }
 
-            initMqttRelay();
+            const brokers = [
+                'wss://broker.emqx.io:8084/mqtt',
+                'wss://broker.hivemq.com:8884/mqtt'
+            ];
+            let brokerIdx = 0;
 
-            if (peerInstance) {
-                try { peerInstance.destroy(); } catch (e) {}
-                peerInstance = null;
-            }
-
-            if (typeof Peer === 'undefined') return;
-
-            const peerId = `narur-shop-${sessionId.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
-            peerInstance = new Peer(peerId, { debug: 0 });
-
-            peerInstance.on('open', () => {
-                if (!mqttConnected) {
-                    updateStatusBanner('success', 'Live Receiver Active! মোবাইল থেকে QR স্ক্যান করে ফাইল পাঠালে এখানে চলে আসবে।');
+            function connectBroker(url) {
+                if (!window.mqtt) return;
+                const clientId = 'narur_' + Math.random().toString(16).substring(2, 10);
+                try {
+                    mqttClient = mqtt.connect(url, {
+                        clientId: clientId,
+                        clean: true,
+                        connectTimeout: 8000,
+                        reconnectPeriod: 3000
+                    });
+                } catch (secErr) {
+                    isSandboxedPreview = true;
+                    mqttConnected = false;
+                    updateConnectionUI(false, true);
+                    return;
                 }
-            });
 
-            peerInstance.on('connection', (conn) => {
-                conn.on('data', (payload) => {
-                    if (payload && payload.type === 'UPLOAD_DOC' && payload.doc) {
-                        handleIncomingDocument(payload.doc);
-                        conn.send({ type: 'ACK', id: payload.doc.id });
+                const topic = `narur_cybercafe/v2/${sessionId}/docs`;
+
+                mqttClient.on('connect', () => {
+                    mqttConnected = true;
+                    updateConnectionUI(true, false);
+                    mqttClient.subscribe(topic, { qos: 1 });
+                });
+
+                mqttClient.on('message', (t, message) => {
+                    try {
+                        const payload = JSON.parse(message.toString());
+                        handleIncomingPayload(payload);
+                    } catch (err) {
+                        console.error('Payload parse error:', err);
                     }
                 });
-            });
 
-            peerInstance.on('error', (err) => {
-                if (err && err.type === 'unavailable-id') {
-                    generateNewSession();
-                }
-            });
+                mqttClient.on('error', () => {
+                    mqttConnected = false;
+                    if (brokerIdx + 1 < brokers.length) {
+                        brokerIdx++;
+                        try { mqttClient.end(true); } catch (e) {}
+                        connectBroker(brokers[brokerIdx]);
+                    }
+                });
+
+                mqttClient.on('offline', () => {
+                    mqttConnected = false;
+                    updateConnectionUI(false, false);
+                });
+            }
+
+            connectBroker(brokers[0]);
         }
 
-        // ---------------------------------------------------------
-        // 4. CUSTOMER UPLOAD LOGIC & IMAGE COMPRESSION
-        // ---------------------------------------------------------
-        const fileInput = document.getElementById('file-input');
-        const cameraInput = document.getElementById('camera-input');
-        const dropZone = document.getElementById('drop-zone');
+        function updateConnectionUI(isConnected, sandboxMode = false) {
+            const dot = document.getElementById('receiver-dot');
+            const badgeText = document.getElementById('receiver-badge-text');
+            const banner = document.getElementById('connection-banner');
 
-        function addFilesToQueue(files) {
-            if (!files || files.length === 0) return;
-            const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
-            let addedCount = 0;
-
-            for (const file of files) {
-                if (!validTypes.includes(file.type) && !file.type.startsWith('image/')) {
-                    showToast(`"${file.name}" সাপোর্টেড ফাইল নয় (শুধু JPG, PNG, PDF দিন)`, 'error');
-                    continue;
+            if (sandboxMode) {
+                if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-blue-500';
+                if (badgeText) badgeText.textContent = 'CANVAS PREVIEW MODE';
+                if (banner) {
+                    banner.className = 'mt-4 px-4 py-2.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 text-xs font-medium flex items-center gap-2 bengali';
+                    banner.innerHTML = `<i data-lucide="info" class="w-4 h-4 text-blue-600 shrink-0"></i><span>Canvas প্রিভিউ মোড: এখানে <strong>Customer View</strong> ট্যাবে টেস্ট করতে পারবেন। মোবাইল থেকে QR স্ক্যান করতে কোডটি GitHub Pages-এ আপডেট করুন।</span>`;
                 }
-                if (file.size > 15 * 1024 * 1024) {
-                    showToast(`"${file.name}" ফাইলটি অনেক বড় (সর্বোচ্চ 15MB)`, 'error');
-                    continue;
+            } else if (isConnected) {
+                if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+                if (badgeText) badgeText.textContent = 'LIVE SHOP RECEIVER';
+                if (banner) {
+                    banner.className = 'mt-4 px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center gap-2 bengali';
+                    banner.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0"></i><span>Live Cloud + Chunked Receiver Active! মোবাইল ডেটা বা Wi-Fi থেকে স্ক্যান করলেই ফাইল চলে আসবে।</span>`;
                 }
-                selectedFiles.push(file);
-                addedCount++;
+            } else {
+                if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
+                if (badgeText) badgeText.textContent = 'RECONNECTING...';
             }
 
-            if (addedCount > 0) {
-                renderSelectedFilesList();
+            const mobPill = document.getElementById('mobile-conn-pill');
+            const mobDot = document.getElementById('mobile-conn-dot');
+            const mobText = document.getElementById('mobile-conn-text');
+
+            if (sandboxMode) {
+                if (mobPill) mobPill.className = 'mt-3 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-blue-500/25 border border-blue-300/50 text-white text-xs font-semibold bengali';
+                if (mobDot) mobDot.className = 'w-2 h-2 rounded-full bg-blue-300';
+                if (mobText) mobText.textContent = '✓ লোকাল টেস্ট মোড সক্রিয়';
+            } else if (isConnected) {
+                if (mobPill) mobPill.className = 'mt-3 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/25 border border-emerald-300/50 text-white text-xs font-semibold bengali';
+                if (mobDot) mobDot.className = 'w-2 h-2 rounded-full bg-emerald-300';
+                if (mobText) mobText.textContent = '✓ দোকানের PC-র সাথে যুক্ত আছে';
+            } else {
+                if (mobPill) mobPill.className = 'mt-3 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/20 border border-amber-300/40 text-amber-100 text-xs font-semibold bengali';
+                if (mobDot) mobDot.className = 'w-2 h-2 rounded-full bg-amber-300 animate-ping';
+                if (mobText) mobText.textContent = 'সার্ভারের সাথে যুক্ত হচ্ছে...';
             }
+            if (window.lucide) lucide.createIcons();
         }
 
-        window.removeQueuedFile = function(index) {
-            selectedFiles.splice(index, 1);
-            renderSelectedFilesList();
-        };
+        // =========================================================================
+        // 5. MOBILE FILE SELECTION & CHUNKED SENDING
+        // =========================================================================
+        function setupMobileFileListeners() {
+            const fileInput = document.getElementById('mobile-file-input');
+            const uploadForm = document.getElementById('customer-upload-form');
 
-        function renderSelectedFilesList() {
-            const listContainer = document.getElementById('selected-files-list');
-            if (!listContainer) return;
-
-            if (selectedFiles.length === 0) {
-                listContainer.innerHTML = '';
-                listContainer.classList.add('hidden');
-                return;
+            if (fileInput) {
+                fileInput.addEventListener('change', (e) => {
+                    const files = Array.from(e.target.files || []);
+                    if (!files.length) return;
+                    selectedFiles = [...selectedFiles, ...files];
+                    renderSelectedFilesList();
+                });
             }
 
-            listContainer.classList.remove('hidden');
-            listContainer.innerHTML = selectedFiles.map((file, idx) => {
-                const sizeKB = (file.size / 1024).toFixed(0);
-                const isPdf = file.type === 'application/pdf';
-                const iconName = isPdf ? 'file-text' : 'image';
-                const badgeColor = isPdf ? 'bg-red-100 text-red-600' : 'bg-blue-100 text-blue-600';
+            if (uploadForm) {
+                uploadForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    if (selectedFiles.length === 0) {
+                        showToast('অনুগ্রহ করে অন্তত একটি ছবি বা ফাইল সিলেক্ট করুন!', 'error');
+                        return;
+                    }
 
-                return `
-                    <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
-                        <div class="flex items-center gap-2.5 min-w-0">
-                            <div class="${badgeColor} p-1.5 rounded-lg shrink-0">
-                                <i data-lucide="${iconName}" class="w-4 h-4"></i>
-                            </div>
-                            <div class="min-w-0">
-                                <p class="text-xs font-semibold text-slate-800 truncate">${file.name}</p>
-                                <p class="text-[11px] text-slate-500">${sizeKB} KB</p>
-                            </div>
-                        </div>
-                        <button type="button" onclick="removeQueuedFile(${idx})" class="text-slate-400 hover:text-red-500 p-1 rounded-lg transition" title="Remove">
-                            <i data-lucide="x" class="w-4 h-4"></i>
-                        </button>
-                    </div>
-                `;
-            }).join('');
+                    const sendBtn = document.getElementById('send-to-pc-btn');
+                    const progressWrap = document.getElementById('upload-progress-wrap');
+                    const progressBar = document.getElementById('upload-progress-bar');
+                    const progressPercent = document.getElementById('upload-percent-text');
+                    const statusText = document.getElementById('upload-status-text');
 
-            if (typeof lucide !== 'undefined') lucide.createIcons();
+                    sendBtn.disabled = true;
+                    sendBtn.classList.add('opacity-60', 'cursor-not-allowed');
+                    progressWrap.classList.remove('hidden');
+
+                    if (!isSandboxedPreview) {
+                        let waitCount = 0;
+                        while (!mqttConnected && waitCount < 12) {
+                            statusText.textContent = 'সার্ভারের সাথে সংযোগ করা হচ্ছে...';
+                            await new Promise(r => setTimeout(r, 500));
+                            waitCount++;
+                        }
+                    }
+
+                    const customerName = document.getElementById('customer-name-input').value.trim() || 'Walk-in Customer';
+                    const customerNote = document.getElementById('customer-note-input').value.trim() || '';
+                    const topic = `narur_cybercafe/v2/${sessionId}/docs`;
+
+                    try {
+                        for (let fIdx = 0; fIdx < selectedFiles.length; fIdx++) {
+                            const file = selectedFiles[fIdx];
+                            statusText.textContent = `পাঠানো হচ্ছে (${fIdx + 1}/${selectedFiles.length}): ${file.name}`;
+                            
+                            const dataUrl = await readFileAsDataURL(file);
+                            const fileTransferId = 'doc_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
+                            
+                            const CHUNK_SIZE = 28000;
+                            const totalChunks = Math.ceil(dataUrl.length / CHUNK_SIZE);
+
+                            for (let c = 0; c < totalChunks; c++) {
+                                const chunkData = dataUrl.slice(c * CHUNK_SIZE, (c + 1) * CHUNK_SIZE);
+                                const packet = {
+                                    transferId: fileTransferId,
+                                    chunkIndex: c,
+                                    totalChunks: totalChunks,
+                                    name: file.name,
+                                    type: file.type || 'application/octet-stream',
+                                    size: file.size,
+                                    customerName: customerName,
+                                    note: customerNote,
+                                    timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                                    data: chunkData
+                                };
+
+                                if (mqttClient && mqttConnected) {
+                                    mqttClient.publish(topic, JSON.stringify(packet), { qos: 1 });
+                                } else {
+                                    handleIncomingPayload(packet);
+                                }
+
+                                const overallPct = Math.round(((fIdx + (c + 1) / totalChunks) / selectedFiles.length) * 100);
+                                progressBar.style.width = `${overallPct}%`;
+                                progressPercent.textContent = `${overallPct}%`;
+
+                                await new Promise(r => setTimeout(r, 45));
+                            }
+                        }
+
+                        document.getElementById('customer-upload-form').classList.add('hidden');
+                        document.getElementById('upload-success').classList.remove('hidden');
+                        if (window.lucide) lucide.createIcons();
+                        showToast('ডকুমেন্ট সফলভাবে PC-তে পাঠানো হয়েছে!', 'success');
+
+                    } catch (err) {
+                        console.error(err);
+                        showToast('আপলোড করতে সমস্যা হয়েছে, আবার চেষ্টা করুন।', 'error');
+                    } finally {
+                        sendBtn.disabled = false;
+                        sendBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+                    }
+                });
+            }
         }
 
         function readFileAsDataURL(file) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
                 reader.onload = () => resolve(reader.result);
-                reader.onerror = () => reject(new Error('ফাইল রিড করতে সমস্যা হয়েছে'));
+                reader.onerror = reject;
                 reader.readAsDataURL(file);
             });
         }
 
-        function compressImageToDataURL(file, maxDimension = 1500, quality = 0.85) {
-            return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = (event) => {
-                    const img = new Image();
-                    img.onload = () => {
-                        let width = img.width;
-                        let height = img.height;
-
-                        if (width > maxDimension || height > maxDimension) {
-                            if (width > height) {
-                                height = Math.round((height * maxDimension) / width);
-                                width = maxDimension;
-                            } else {
-                                width = Math.round((width * maxDimension) / height);
-                                height = maxDimension;
-                            }
-                        }
-
-                        const canvas = document.createElement('canvas');
-                        canvas.width = width;
-                        canvas.height = height;
-                        const ctx = canvas.getContext('2d');
-                        ctx.fillStyle = '#ffffff';
-                        ctx.fillRect(0, 0, width, height);
-                        ctx.drawImage(img, 0, 0, width, height);
-
-                        resolve(canvas.toDataURL('image/jpeg', quality));
-                    };
-                    img.onerror = () => reject(new Error('ছবি প্রসেস করতে সমস্যা হয়েছে'));
-                    img.src = event.target.result;
-                };
-                reader.onerror = () => reject(new Error('ছবি লোড করতে সমস্যা হয়েছে'));
-                reader.readAsDataURL(file);
-            });
-        }
-
-        if (dropZone) {
-            ['dragenter', 'dragover'].forEach(evtName => {
-                dropZone.addEventListener(evtName, (e) => {
-                    e.preventDefault();
-                    dropZone.classList.add('border-blue-600', 'bg-blue-100/60');
-                });
-            });
-            ['dragleave', 'drop'].forEach(evtName => {
-                dropZone.addEventListener(evtName, (e) => {
-                    e.preventDefault();
-                    dropZone.classList.remove('border-blue-600', 'bg-blue-100/60');
-                });
-            });
-            dropZone.addEventListener('drop', (e) => {
-                if (e.dataTransfer && e.dataTransfer.files) {
-                    addFilesToQueue(Array.from(e.dataTransfer.files));
-                }
-            });
-        }
-
-        if (fileInput) {
-            fileInput.addEventListener('change', (e) => {
-                addFilesToQueue(Array.from(e.target.files));
-                fileInput.value = '';
-            });
-        }
-
-        if (cameraInput) {
-            cameraInput.addEventListener('change', (e) => {
-                addFilesToQueue(Array.from(e.target.files));
-                cameraInput.value = '';
-            });
-        }
-
-        function sendDocViaMqtt(docPayload) {
-            return new Promise((resolve, reject) => {
-                if (!mqttClient || !mqttConnected) {
-                    reject(new Error('Cloud relay not connected'));
-                    return;
-                }
-                const topic = getMqttTopic();
-                const msgString = JSON.stringify({ type: 'UPLOAD_DOC', doc: docPayload });
-                mqttClient.publish(topic, msgString, { qos: 1 }, (err) => {
-                    if (err) reject(err);
-                    else resolve();
-                });
-            });
-        }
-
-        function sendDocViaPeer(docPayload) {
-            return new Promise((resolve, reject) => {
-                const isWebHosted = (window.location.protocol === 'http:' || window.location.protocol === 'https:');
-                if (!isWebHosted || typeof Peer === 'undefined') {
-                    resolve();
-                    return;
-                }
-
-                const targetPeerId = `narur-shop-${sessionId.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
-                const senderPeer = new Peer({ debug: 0 });
-                let settled = false;
-
-                const timer = setTimeout(() => {
-                    if (!settled) {
-                        settled = true;
-                        try { senderPeer.destroy(); } catch (e) {}
-                        reject(new Error('P2P timeout'));
-                    }
-                }, 8000);
-
-                senderPeer.on('open', () => {
-                    const conn = senderPeer.connect(targetPeerId, { reliable: true });
-                    conn.on('open', () => {
-                        conn.send({ type: 'UPLOAD_DOC', doc: docPayload });
-                    });
-                    conn.on('data', (reply) => {
-                        if (reply && reply.type === 'ACK' && !settled) {
-                            settled = true;
-                            clearTimeout(timer);
-                            setTimeout(() => {
-                                try { senderPeer.destroy(); } catch (e) {}
-                            }, 300);
-                            resolve();
-                        }
-                    });
-                    conn.on('error', (err) => {
-                        if (!settled) {
-                            settled = true;
-                            clearTimeout(timer);
-                            reject(err);
-                        }
-                    });
-                });
-
-                senderPeer.on('error', () => {
-                    if (!settled) {
-                        settled = true;
-                        clearTimeout(timer);
-                        reject(new Error('P2P connection failed'));
-                    }
-                });
-            });
-        }
-
-        window.handleUpload = async function() {
-            const nameInput = document.getElementById('customer-name-input');
-            const customerName = nameInput.value.trim();
-
-            if (!customerName) {
-                showToast('দয়া করে আপনার নাম বা নম্বর লিখুন', 'error');
-                nameInput.focus();
-                return;
-            }
-
+        function renderSelectedFilesList() {
+            const listEl = document.getElementById('selected-files-list');
+            if (!listEl) return;
             if (selectedFiles.length === 0) {
-                showToast('কমপক্ষে একটি ফাইল বা ছবি সিলেক্ট করুন', 'error');
+                listEl.classList.add('hidden');
+                listEl.innerHTML = '';
                 return;
             }
+            listEl.classList.remove('hidden');
+            listEl.innerHTML = selectedFiles.map((f, idx) => `
+                <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
+                    <div class="flex items-center gap-2 truncate">
+                        <i data-lucide="file-check" class="w-4 h-4 text-blue-600 shrink-0"></i>
+                        <span class="font-semibold text-slate-800 truncate">${escapeHtml(f.name)}</span>
+                        <span class="text-slate-400 shrink-0">(${formatBytes(f.size)})</span>
+                    </div>
+                    <button type="button" onclick="removeSelectedFile(${idx})" class="text-rose-500 hover:text-rose-700 p-1">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            `).join('');
+            if (window.lucide) lucide.createIcons();
+        }
 
-            const sendBtn = document.getElementById('send-files-btn');
-            const progressContainer = document.getElementById('upload-progress-container');
-            const progressBar = document.getElementById('upload-progress-bar');
-            const percentText = document.getElementById('upload-percent-text');
-            const statusText = document.getElementById('upload-status-text');
+        function removeSelectedFile(idx) {
+            selectedFiles.splice(idx, 1);
+            renderSelectedFilesList();
+        }
 
-            sendBtn.disabled = true;
-            progressContainer.classList.remove('hidden');
-
-            try {
-                const total = selectedFiles.length;
-
-                for (let i = 0; i < total; i++) {
-                    const file = selectedFiles[i];
-                    statusText.textContent = `পাঠানো হচ্ছে (${i + 1}/${total}): ${file.name}`;
-                    
-                    let fileDataUrl = '';
-                    let finalFileName = file.name;
-                    let finalType = file.type;
-
-                    if (file.type === 'application/pdf') {
-                        fileDataUrl = await readFileAsDataURL(file);
-                    } else {
-                        fileDataUrl = await compressImageToDataURL(file, 1400, 0.82);
-                        finalType = 'image/jpeg';
-                        if (!finalFileName.toLowerCase().endsWith('.jpg') && !finalFileName.toLowerCase().endsWith('.jpeg')) {
-                            finalFileName = finalFileName.replace(/\.[^/.]+$/, "") + ".jpg";
-                        }
-                    }
-
-                    const docPayload = {
-                        id: 'doc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-                        sessionId: sessionId,
-                        customerName: customerName,
-                        fileName: finalFileName,
-                        fileType: finalType,
-                        fileData: fileDataUrl,
-                        createdAtMs: Date.now()
-                    };
-
-                    // Deliver via Cross-Tab + Local State
-                    if (broadcastChannel) {
-                        broadcastChannel.postMessage({ type: 'NEW_DOC', doc: docPayload });
-                    }
-                    handleIncomingDocument(docPayload);
-
-                    // Send over Cloud MQTT Relay (primary, works across Mobile Data & Broadband) with P2P fallback
-                    if (paramMode === 'upload' || paramShop === 'narur') {
-                        let delivered = false;
-                        try {
-                            await sendDocViaMqtt(docPayload);
-                            delivered = true;
-                        } catch (mqttErr) {
-                            console.warn('MQTT fallback to P2P:', mqttErr);
-                        }
-
-                        if (!delivered) {
-                            try {
-                                await sendDocViaPeer(docPayload);
-                                delivered = true;
-                            } catch (peerErr) {
-                                throw new Error('ইন্টারনেট সংযোগ দুর্বল বা PC অফলাইন। পেজটি রিফ্রেশ করে আবার চেষ্টা করুন।');
-                            }
-                        }
-                    }
-
-                    const pct = Math.round(((i + 1) / total) * 100);
-                    progressBar.style.width = `${pct}%`;
-                    percentText.textContent = `${pct}%`;
-                }
-
-                // Show Success State
-                document.getElementById('upload-form-container').classList.add('hidden');
-                document.getElementById('upload-success-screen').classList.remove('hidden');
-                selectedFiles = [];
-                renderSelectedFilesList();
-
-            } catch (error) {
-                console.error("Upload Error:", error);
-                showToast(`আপলোড ব্যর্থ হয়েছে: ${error.message}`, 'error');
-            } finally {
-                sendBtn.disabled = false;
-                progressContainer.classList.add('hidden');
-                progressBar.style.width = '0%';
-            }
-        };
-
-        window.resetCustomerForm = function() {
-            document.getElementById('upload-success-screen').classList.add('hidden');
-            document.getElementById('upload-form-container').classList.remove('hidden');
+        function resetCustomerForm() {
             selectedFiles = [];
             renderSelectedFilesList();
-        };
+            document.getElementById('mobile-file-input').value = '';
+            document.getElementById('upload-progress-wrap').classList.add('hidden');
+            document.getElementById('upload-progress-bar').style.width = '0%';
+            document.getElementById('upload-success').classList.add('hidden');
+            document.getElementById('customer-upload-form').classList.remove('hidden');
+        }
 
-        // ---------------------------------------------------------
-        // 5. DASHBOARD RENDERING & DOCUMENT ACTIONS
-        // ---------------------------------------------------------
-        window.renderDashboardDocuments = function() {
-            const grid = document.getElementById('documents-grid');
-            const emptyState = document.getElementById('empty-state');
-            const countBadge = document.getElementById('doc-count-badge');
-            const clearAllBtn = document.getElementById('clear-all-btn');
+        // =========================================================================
+        // 6. PC DASHBOARD RECEIVER & DOCUMENT LIST RENDERER
+        // =========================================================================
+        function handleIncomingPayload(packet) {
+            if (!packet || !packet.transferId) return;
+            if (receivedDocs.some(d => d.id === packet.transferId)) return;
 
-            if (countBadge) countBadge.textContent = `${receivedDocs.length} Files`;
+            if (!incomingChunks[packet.transferId]) {
+                incomingChunks[packet.transferId] = {
+                    meta: packet,
+                    chunks: new Array(packet.totalChunks),
+                    receivedCount: 0
+                };
+            }
+
+            const entry = incomingChunks[packet.transferId];
+            if (!entry.chunks[packet.chunkIndex]) {
+                entry.chunks[packet.chunkIndex] = packet.data;
+                entry.receivedCount++;
+            }
+
+            if (entry.receivedCount === packet.totalChunks) {
+                const fullDataUrl = entry.chunks.join('');
+                delete incomingChunks[packet.transferId];
+
+                const newDoc = {
+                    id: packet.transferId,
+                    name: packet.name,
+                    type: packet.type,
+                    size: packet.size,
+                    customerName: packet.customerName || 'Walk-in Customer',
+                    note: packet.note || '',
+                    timestamp: packet.timestamp || new Date().toLocaleTimeString(),
+                    dataUrl: fullDataUrl
+                };
+
+                receivedDocs.unshift(newDoc);
+                renderReceivedDocs();
+                playNotificationBeep();
+                showToast(`নতুন ডকুমেন্ট এসেছে: ${newDoc.name}`, 'success');
+            }
+        }
+
+        function renderReceivedDocs() {
+            const emptyState = document.getElementById('empty-docs-state');
+            const listEl = document.getElementById('received-docs-list');
+            const countBadge = document.getElementById('file-count-badge');
+            const zipBtn = document.getElementById('download-all-btn');
+            const clearBtn = document.getElementById('clear-all-btn');
+
+            if (countBadge) countBadge.textContent = `${receivedDocs.length} File${receivedDocs.length === 1 ? '' : 's'}`;
 
             if (receivedDocs.length === 0) {
-                if (grid) {
-                    grid.innerHTML = '';
-                    grid.classList.add('hidden');
-                }
-                if (emptyState) emptyState.classList.remove('hidden');
-                if (clearAllBtn) {
-                    clearAllBtn.classList.add('hidden');
-                    clearAllBtn.classList.remove('flex');
-                }
+                emptyState.classList.remove('hidden');
+                listEl.classList.add('hidden');
+                zipBtn.classList.add('hidden');
+                clearBtn.classList.add('hidden');
                 return;
             }
 
-            if (emptyState) emptyState.classList.add('hidden');
-            if (clearAllBtn) {
-                clearAllBtn.classList.remove('hidden');
-                clearAllBtn.classList.add('flex');
-            }
-            if (!grid) return;
+            emptyState.classList.add('hidden');
+            listEl.classList.remove('hidden');
+            zipBtn.classList.remove('hidden');
+            zipBtn.classList.add('flex');
+            clearBtn.classList.remove('hidden');
+            clearBtn.classList.add('flex');
 
-            grid.classList.remove('hidden');
-            grid.innerHTML = receivedDocs.map((doc) => {
-                const isPdf = doc.fileType === 'application/pdf';
-                const timeStr = new Date(doc.createdAtMs || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-                const previewHtml = isPdf
-                    ? `<div class="w-full h-36 bg-red-50 flex flex-col items-center justify-center text-red-600 rounded-xl border border-red-100">
-                           <i data-lucide="file-text" class="w-10 h-10 mb-1"></i>
-                           <span class="text-xs font-bold">PDF DOCUMENT</span>
-                       </div>`
-                    : `<img src="${doc.fileData}" alt="${doc.fileName}" class="w-full h-36 object-cover rounded-xl border border-slate-200 bg-slate-100">`;
+            listEl.innerHTML = receivedDocs.map(doc => {
+                const isImage = doc.type.startsWith('image/');
 
                 return `
-                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 flex flex-col justify-between shadow-sm hover:shadow-md transition">
-                        <div>
-                            <div class="relative mb-2.5 group">
-                                ${previewHtml}
-                                <button onclick="openPreviewModal('${doc.id}')" class="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 text-white font-semibold text-xs rounded-xl flex items-center justify-center gap-1.5 transition">
-                                    <i data-lucide="eye" class="w-4 h-4"></i>
-                                    <span>View Full</span>
-                                </button>
-                            </div>
-                            <div class="flex items-start justify-between gap-2 mb-1">
-                                <span class="inline-flex items-center gap-1 bg-blue-100 text-blue-800 text-[11px] font-bold px-2 py-0.5 rounded-md truncate max-w-[70%] bengali">
-                                    <i data-lucide="user" class="w-3 h-3 shrink-0"></i>
-                                    ${doc.customerName}
-                                </span>
-                                <span class="text-[11px] text-slate-400 shrink-0">${timeStr}</span>
-                            </div>
-                            <p class="text-xs font-medium text-slate-700 truncate mb-3" title="${doc.fileName}">${doc.fileName}</p>
+                <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/70 hover:bg-white transition shadow-xs flex flex-col justify-between gap-3">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="text-xs font-bold text-slate-800 truncate">${escapeHtml(doc.customerName)}</span>
+                            <span class="text-[10px] text-slate-400 shrink-0">${doc.timestamp}</span>
                         </div>
-                        <div class="flex items-center gap-2">
-                            <button onclick="downloadDocument('${doc.id}')" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold py-2 px-3 rounded-xl flex items-center justify-center gap-1.5 transition">
-                                <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                                <span>Download</span>
-                            </button>
-                            <button onclick="deleteSingleDoc('${doc.id}')" class="bg-white hover:bg-red-50 text-slate-500 hover:text-red-600 border border-slate-200 p-2 rounded-xl transition" title="Delete">
-                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                            </button>
+
+                        <div onclick="openPreviewModal('${doc.id}')" class="cursor-pointer group relative rounded-xl overflow-hidden bg-white border border-slate-200 h-36 flex items-center justify-center mb-2.5">
+                            ${isImage 
+                                ? `<img src="${doc.dataUrl}" alt="${escapeHtml(doc.name)}" class="w-full h-full object-contain group-hover:scale-105 transition">`
+                                : `<div class="text-center p-3">
+                                     <i data-lucide="file-text" class="w-10 h-10 text-blue-600 mx-auto mb-1"></i>
+                                     <span class="text-[11px] font-bold text-slate-600 uppercase">${doc.name.split('.').pop()}</span>
+                                   </div>`
+                            }
+                            <div class="absolute inset-0 bg-slate-900/0 group-hover:bg-slate-900/20 flex items-center justify-center transition">
+                                <span class="opacity-0 group-hover:opacity-100 bg-white/95 text-slate-900 px-3 py-1 rounded-lg text-xs font-bold shadow-sm">Preview</span>
+                            </div>
                         </div>
+
+                        <p class="text-xs font-bold text-slate-800 truncate" title="${escapeHtml(doc.name)}">${escapeHtml(doc.name)}</p>
+                        <p class="text-[11px] text-slate-500 mt-0.5">${formatBytes(doc.size)} ${doc.note ? `• <span class="text-blue-600 font-medium">${escapeHtml(doc.note)}</span>` : ''}</p>
                     </div>
-                `;
+
+                    <div class="pt-2.5 border-t border-slate-200 grid grid-cols-3 gap-1.5">
+                        <button onclick="printSingleDoc('${doc.id}')" class="flex items-center justify-center gap-1 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-[11px] font-semibold transition">
+                            <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print
+                        </button>
+                        <button onclick="downloadSingleDoc('${doc.id}')" class="flex items-center justify-center gap-1 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[11px] font-semibold transition">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i> Save
+                        </button>
+                        <button onclick="deleteSingleDoc('${doc.id}')" class="flex items-center justify-center gap-1 py-2 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg text-[11px] font-semibold transition">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Del
+                        </button>
+                    </div>
+                </div>`;
             }).join('');
 
-            if (typeof lucide !== 'undefined') lucide.createIcons();
-        };
+            if (window.lucide) lucide.createIcons();
+        }
 
-        window.deleteSingleDoc = function(docId) {
-            receivedDocs = receivedDocs.filter(d => d.id !== docId);
-            renderDashboardDocuments();
-            showToast('Document removed', 'info');
-        };
-
-        let pendingConfirmAction = null;
-        window.confirmClearAll = function() {
-            document.getElementById('confirm-title').textContent = 'Clear All Documents?';
-            document.getElementById('confirm-message').textContent = 'আপনি কি এই সেশনের সব ডকুমেন্ট মুছে ফেলতে চান?';
-            pendingConfirmAction = () => {
-                receivedDocs = [];
-                renderDashboardDocuments();
-                showToast('All documents cleared!', 'success');
-            };
-            const modal = document.getElementById('confirm-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        };
-
-        document.getElementById('confirm-cancel-btn').addEventListener('click', () => {
-            const modal = document.getElementById('confirm-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-            pendingConfirmAction = null;
-        });
-
-        document.getElementById('confirm-ok-btn').addEventListener('click', () => {
-            if (typeof pendingConfirmAction === 'function') pendingConfirmAction();
-            const modal = document.getElementById('confirm-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-            pendingConfirmAction = null;
-        });
-
-        window.downloadDocument = function(docId) {
+        // =========================================================================
+        // 7. DOCUMENT ACTIONS (PRINT, DOWNLOAD, ZIP, PREVIEW, DELETE)
+        // =========================================================================
+        function downloadSingleDoc(docId) {
             const doc = receivedDocs.find(d => d.id === docId);
             if (!doc) return;
-            const link = document.createElement('a');
-            link.href = doc.fileData;
-            const safeCustomer = (doc.customerName || 'customer').replace(/[^a-zA-Z0-9_-]/g, '_');
-            link.download = `${safeCustomer}_${doc.fileName}`;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            showToast(`Downloading ${doc.fileName}...`, 'success');
-        };
+            const a = document.createElement('a');
+            a.href = doc.dataUrl;
+            a.download = doc.name;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
 
-        window.openPreviewModal = function(docId) {
+        function printSingleDoc(docId) {
             const doc = receivedDocs.find(d => d.id === docId);
             if (!doc) return;
-            const modal = document.getElementById('preview-modal');
+            const win = window.open('', '_blank');
+            if (!win) {
+                showToast('পপ-আপ ব্লক করা আছে! দয়া করে এলাউ করুন।', 'error');
+                return;
+            }
+            if (doc.type.startsWith('image/')) {
+                win.document.write(`<html><body style="margin:0;display:flex;justify-content:center;align-items:center;"><img src="${doc.dataUrl}" style="max-width:100%;max-height:100vh;" onload="window.print();window.close();"></body></html>`);
+            } else {
+                win.document.write(`<html><body style="margin:0;"><iframe src="${doc.dataUrl}" style="width:100%;height:100vh;border:none;" onload="setTimeout(()=>{window.print();},500);"></iframe></body></html>`);
+            }
+            win.document.close();
+        }
+
+        function openPreviewModal(docId) {
+            const doc = receivedDocs.find(d => d.id === docId);
+            if (!doc) return;
+            document.getElementById('preview-modal-title').textContent = `${doc.name} (${doc.customerName})`;
             const body = document.getElementById('preview-modal-body');
-            const title = document.getElementById('preview-modal-title');
-            const sub = document.getElementById('preview-modal-subtitle');
-            const dlBtn = document.getElementById('preview-modal-download');
-
-            if (title) title.textContent = doc.fileName;
-            if (sub) sub.textContent = `Sent by: ${doc.customerName}`;
-            if (dlBtn) dlBtn.onclick = () => downloadDocument(doc.id);
-
-            if (body) {
-                if (doc.fileType === 'application/pdf') {
-                    body.innerHTML = `<iframe src="${doc.fileData}" class="w-full h-[70vh] rounded-xl border border-slate-200 bg-white"></iframe>`;
-                } else {
-                    body.innerHTML = `<img src="${doc.fileData}" alt="${doc.fileName}" class="max-h-[75vh] max-w-full rounded-xl shadow-md object-contain">`;
-                }
+            if (doc.type.startsWith('image/')) {
+                body.innerHTML = `<img src="${doc.dataUrl}" class="max-w-full max-h-[70vh] rounded-xl shadow-sm">`;
+            } else {
+                body.innerHTML = `<iframe src="${doc.dataUrl}" class="w-full h-[70vh] rounded-xl border-0 bg-white"></iframe>`;
             }
+            document.getElementById('preview-print-btn').onclick = () => printSingleDoc(doc.id);
+            document.getElementById('preview-download-btn').onclick = () => downloadSingleDoc(doc.id);
+            document.getElementById('preview-modal').classList.remove('hidden');
+        }
 
-            if (modal) {
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-            }
-        };
+        function closePreviewModal() {
+            document.getElementById('preview-modal').classList.add('hidden');
+        }
 
-        window.closePreviewModal = function() {
-            const modal = document.getElementById('preview-modal');
-            if (modal) {
-                modal.classList.add('hidden');
-                modal.classList.remove('flex');
-            }
-        };
+        function deleteSingleDoc(docId) {
+            receivedDocs = receivedDocs.filter(d => d.id !== docId);
+            renderReceivedDocs();
+        }
 
-        // ---------------------------------------------------------
-        // 6. BOOTSTRAP APP
-        // ---------------------------------------------------------
-        window.addEventListener('DOMContentLoaded', () => {
-            initBroadcastChannel();
-            if (currentMode === 'customer') {
-                initMqttRelay();
+        function clearAllDocuments() {
+            receivedDocs = [];
+            renderReceivedDocs();
+            showToast('সব ডকুমেন্ট ক্লিয়ার করা হয়েছে', 'info');
+        }
+
+        async function downloadAllZip() {
+            if (receivedDocs.length === 0 || !window.JSZip) return;
+            const zip = new JSZip();
+            receivedDocs.forEach((doc, i) => {
+                const base64Data = doc.dataUrl.split(',')[1];
+                zip.file(`${i + 1}_${doc.name}`, base64Data, { base64: true });
+            });
+            const blob = await zip.generateAsync({ type: 'blob' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `NARUR_CYBERCAFE_Docs_${sessionId}.zip`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // =========================================================================
+        // 8. SOUND & TOAST UTILITIES
+        // =========================================================================
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('sound-toggle-btn');
+            if (btn) {
+                btn.innerHTML = soundEnabled
+                    ? `<i data-lucide="volume-2" class="w-4 h-4"></i><span>Sound On</span>`
+                    : `<i data-lucide="volume-x" class="w-4 h-4"></i><span>Muted</span>`;
+                btn.className = soundEnabled
+                    ? 'hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition'
+                    : 'hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200 transition';
+                if (window.lucide) lucide.createIcons();
             }
-            switchMode(currentMode);
-            if (typeof lucide !== 'undefined') lucide.createIcons();
-        });
+        }
+
+        function playNotificationBeep() {
+            if (!soundEnabled) return;
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.15);
+                gain.gain.setValueAtTime(0.15, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.35);
+            } catch (e) {}
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-slate-800 text-white'
+            };
+            const toast = document.createElement('div');
+            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-2xl shadow-lg text-xs font-semibold bengali pointer-events-auto transition-all`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function formatBytes(bytes) {
+            if (!bytes) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[m]);
+        }
     </script>
-
-</footer></body></html>
+</body>
+</html>
