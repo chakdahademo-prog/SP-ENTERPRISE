@@ -1,32 +1,360 @@
-<!-- ... existing code ... -->
-                    <div class="flex gap-2">
-                        <input type="text" id="shop-upi-input" value="Q768639408@ybl" placeholder="যেমন: 9876543210@ybl বা shop@okaxis" 
-                            class="flex-1 px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:ring-2 focus:ring-purple-500 outline-none">
-                        <button type="button" id="save-upi-btn" onclick="window.saveShopUpiId && window.saveShopUpiId()" class="bg-purple-600 hover:bg-purple-700 text-white font-semibold px-3.5 py-2 rounded-xl text-xs transition shrink-0">
-                            Save UPI
-                        </button>
-                    </div>
-                    <p id="upi-saved-status" class="text-[11px] text-emerald-600 font-medium mt-1.5 bengali">Active UPI: Q768639408@ybl</p>
-                </div>
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NARUR CYBERCAFE / Sp Enterprise - QR Document & Payment Portal</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Inter & Hind Siliguri -->
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- QRCode.js Generator -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    
+    <!-- MQTT.js for Reliable Cross-Network Cloud Relay (Jio/Airtel/Vi/Broadband) -->
+    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 
-                <!-- Shop Google Maps & Review Link Configuration -->
-                <div class="mt-4 pt-4 border-t border-slate-100 text-left">
-                    <label class="text-xs font-bold text-slate-700 flex items-center gap-1.5 mb-1.5 bengali">
-                        <i data-lucide="map-pin" class="w-3.5 h-3.5 text-rose-600"></i>
-                        Google Maps ও রিভিউ লিঙ্ক (Customer Review)
-                    </label>
-                    <div class="flex gap-2">
-                        <input type="url" id="shop-map-input" value="https://maps.app.goo.gl/LrvUkp2TyBz2hUx16" placeholder="https://maps.app.goo.gl/... লিঙ্ক পেস্ট করুন" 
-                            class="flex-1 px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-rose-500 outline-none">
-                        <button type="button" id="save-map-btn" onclick="window.saveShopMapLink && window.saveShopMapLink()" class="bg-rose-600 hover:bg-rose-700 text-white font-semibold px-3.5 py-2 rounded-xl text-xs transition shrink-0">
-                            Save Map
-                        </button>
-                    </div>
-                    <p id="map-saved-status" class="text-[11px] text-emerald-600 font-medium mt-1.5 bengali">Active: কাস্টমারের ফোনে আপনার দোকানের রিভিউ লিঙ্ক যাবে</p>
+    <!-- JSZip for Bulk Download -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', 'Hind Siliguri', sans-serif;
+            background-color: #f8fafc;
+        }
+        .bengali {
+            font-family: 'Hind Siliguri', 'Inter', sans-serif;
+        }
+        /* Print Styling for Shop QR Poster */
+        @media print {
+            body * { visibility: hidden; }
+            #print-poster-area, #print-poster-area * { visibility: visible; }
+            #print-poster-area {
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 100%;
+                height: 100%;
+                display: flex !important;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                background: white;
+                z-index: 9999;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-blue-100 selection:text-blue-900">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+            <!-- Shop Brand -->
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-xl flex items-center justify-center text-white shadow-sm shrink-0">
+                    <i data-lucide="qr-code" class="w-6 h-6"></i>
+                </div>
+                <div class="truncate">
+                    <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 truncate">
+                        NARUR CYBERCAFE <span class="text-blue-600 font-bold">/ Sp Enterprise</span>
+                    </h1>
+                    <p class="text-[11px] sm:text-xs text-slate-500 bengali truncate">দ্রুত QR ডকুমেন্ট ট্রান্সফার ও পেমেন্ট পোর্টাল</p>
+                </div>
+            </div>
+
+            <!-- Mode Switcher & Controls -->
+            <div class="flex items-center gap-2 shrink-0">
+                <button id="sound-toggle-btn" onclick="toggleSound()" title="Notification Sound" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition">
+                    <i data-lucide="volume-2" class="w-4 h-4"></i>
+                    <span>Sound On</span>
+                </button>
+
+                <div class="bg-slate-100 p-1 rounded-xl flex items-center border border-slate-200">
+                    <button id="tab-pc-btn" onclick="switchMode('pc')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-xs transition">
+                        <i data-lucide="monitor" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">PC Dashboard</span>
+                        <span class="sm:hidden">PC</span>
+                    </button>
+                    <button id="tab-customer-btn" onclick="switchMode('customer')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+                        <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">Customer View</span>
+                        <span class="sm:hidden">Mobile</span>
+                    </button>
                 </div>
             </div>
         </div>
-<!-- ... existing code ... -->
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- 1. PC DASHBOARD VIEW (SHOP RECEIVER & BILLING PANEL)                  -->
+    <!-- ===================================================================== -->
+    <main id="pc-dashboard-view" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- Left Column: Shop QR Code & Settings (4 Columns) -->
+            <div class="lg:col-span-4 space-y-5">
+                <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 text-center relative overflow-hidden">
+                    <!-- Live Status Badge -->
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-xs font-bold mb-4">
+                        <span id="receiver-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+                        <span id="receiver-badge-text">CONNECTING RECEIVER...</span>
+                    </div>
+
+                    <h2 class="text-xl font-bold text-slate-900 bengali">ডকুমেন্ট পাঠাতে QR স্ক্যান করুন</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Scan with phone camera or Google Lens</p>
+
+                    <!-- QR Code Box -->
+                    <div class="my-5 mx-auto w-56 h-56 p-3.5 bg-white border-2 border-dashed border-blue-200 rounded-2xl flex items-center justify-center shadow-inner relative">
+                        <div id="shop-qr-container" class="flex items-center justify-center"></div>
+                    </div>
+
+                    <!-- Session ID Display -->
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl py-2.5 px-4 mb-4">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">SHOP SESSION ID</p>
+                        <div class="flex items-center justify-center gap-2 mt-0.5">
+                            <span id="session-id-display" class="text-sm font-extrabold font-mono text-slate-800 tracking-wider">NARUR-XXXX</span>
+                            <button onclick="regenerateSession()" title="New Session ID" class="text-slate-400 hover:text-blue-600 p-1 rounded-lg transition">
+                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Print & Copy Link Buttons -->
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button onclick="printPoster()" class="flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition shadow-xs">
+                            <i data-lucide="printer" class="w-4 h-4"></i>
+                            <span>Print QR</span>
+                        </button>
+                        <button onclick="copyUploadLink()" class="flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-blue-600 border border-blue-200 font-semibold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition">
+                            <i data-lucide="copy" class="w-4 h-4"></i>
+                            <span>Copy Link</span>
+                        </button>
+                    </div>
+
+                    <!-- Shop UPI ID Configuration -->
+                    <div class="mt-5 pt-4 border-t border-slate-100 text-left">
+                        <label class="text-xs font-bold text-slate-700 flex items-center gap-1.5 mb-1.5 bengali">
+                            <i data-lucide="indian-rupee" class="w-3.5 h-3.5 text-purple-600"></i>
+                            দোকানের UPI ID (Online পেমেন্টের জন্য)
+                        </label>
+                        <div class="flex gap-2">
+                            <input type="text" id="shop-upi-input" value="Q768639408@ybl" placeholder="Q768639408@ybl" 
+                                class="flex-1 px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:ring-2 focus:ring-purple-500 outline-none">
+                            <button type="button" id="save-upi-btn" onclick="saveShopUpiId()" class="bg-purple-600 hover:bg-purple-700 text-white font-semibold px-3.5 py-2 rounded-xl text-xs transition shrink-0">
+                                Save UPI
+                            </button>
+                        </div>
+                        <p id="upi-saved-status" class="text-[11px] text-emerald-600 font-medium mt-1.5 bengali">Active UPI: Q768639408@ybl</p>
+                    </div>
+
+                    <!-- Shop Google Maps & Review Link Configuration -->
+                    <div class="mt-4 pt-4 border-t border-slate-100 text-left">
+                        <label class="text-xs font-bold text-slate-700 flex items-center gap-1.5 mb-1.5 bengali">
+                            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-rose-600"></i>
+                            Google Maps ও রিভিউ লিঙ্ক (Customer Review)
+                        </label>
+                        <div class="flex gap-2">
+                            <input type="url" id="shop-map-input" value="https://maps.app.goo.gl/LrvUkp2TyBz2hUx16" placeholder="https://maps.app.goo.gl/LrvUkp2TyBz2hUx16" 
+                                class="flex-1 px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-rose-500 outline-none">
+                            <button type="button" id="save-map-btn" onclick="saveShopMapLink()" class="bg-rose-600 hover:bg-rose-700 text-white font-semibold px-3.5 py-2 rounded-xl text-xs transition shrink-0">
+                                Save Map
+                            </button>
+                        </div>
+                        <p id="map-saved-status" class="text-[11px] text-emerald-600 font-medium mt-1.5 bengali">Active: কাস্টমারের ফোনে আপনার দোকানের রিভিউ লিঙ্ক যাবে</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Received Documents & Payment Ledger (8 Columns) -->
+            <div class="lg:col-span-8 space-y-5">
+                
+                <!-- Earning Summary Cards -->
+                <div class="grid grid-cols-3 gap-3 sm:gap-4">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 shadow-xs">
+                        <div class="flex items-center gap-2 text-emerald-600 mb-1">
+                            <i data-lucide="banknote" class="w-4 h-4"></i>
+                            <span class="text-xs font-bold bengali">Cash (নগদ)</span>
+                        </div>
+                        <p id="total-cash-amount" class="text-lg sm:text-2xl font-extrabold text-slate-900">₹0</p>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 shadow-xs">
+                        <div class="flex items-center gap-2 text-purple-600 mb-1">
+                            <i data-lucide="qr-code" class="w-4 h-4"></i>
+                            <span class="text-xs font-bold bengali">Online (UPI)</span>
+                        </div>
+                        <p id="total-online-amount" class="text-lg sm:text-2xl font-extrabold text-slate-900">₹0</p>
+                    </div>
+                    <div class="bg-gradient-to-br from-blue-600 to-indigo-700 rounded-2xl p-3.5 sm:p-4 text-white shadow-xs">
+                        <div class="flex items-center gap-2 text-blue-100 mb-1">
+                            <i data-lucide="wallet" class="w-4 h-4"></i>
+                            <span class="text-xs font-bold bengali">মোট আয় (Paid)</span>
+                        </div>
+                        <p id="total-paid-amount" class="text-lg sm:text-2xl font-extrabold">₹0</p>
+                    </div>
+                </div>
+
+                <!-- Documents Container -->
+                <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-6 min-h-[460px] flex flex-col">
+                    <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                                <i data-lucide="inbox" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-base sm:text-lg font-bold text-slate-900 bengali">রিসিভ হওয়া ডকুমেন্টস</h2>
+                                <p class="text-xs text-slate-500">Customer uploads appear here automatically</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <span id="file-count-badge" class="px-3 py-1 bg-slate-100 text-slate-700 rounded-full text-xs font-bold">0 Files</span>
+                            <button id="download-all-btn" onclick="downloadAllZip()" class="hidden items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold transition">
+                                <i data-lucide="archive" class="w-3.5 h-3.5"></i>
+                                <span>ZIP All</span>
+                            </button>
+                            <button id="clear-all-btn" onclick="clearAllDocuments()" class="hidden items-center gap-1.5 px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl text-xs font-semibold transition">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                <span>Clear</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Connection Status Banner -->
+                    <div id="connection-banner" class="mt-4 px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium flex items-center gap-2 bengali">
+                        <i data-lucide="loader-2" class="w-4 h-4 animate-spin shrink-0"></i>
+                        <span>ক্লাউড রিসিভার চালু হচ্ছে... অনুগ্রহ করে ২ সেকেন্ড অপেক্ষা করুন।</span>
+                    </div>
+
+                    <!-- Empty State -->
+                    <div id="empty-docs-state" class="flex-1 flex flex-col items-center justify-center text-center py-12 px-4">
+                        <div class="w-16 h-16 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mb-4">
+                            <i data-lucide="upload-cloud" class="w-8 h-8"></i>
+                        </div>
+                        <h3 class="text-base font-bold text-slate-700 bengali">এখনও কোনো ডকুমেন্ট আসেনি</h3>
+                        <p class="text-xs text-slate-500 max-w-sm mt-1 bengali">
+                            কাস্টমারকে বামদিকের QR কোডটি স্ক্যান করতে বলুন অথবা উপরের <strong>Customer View</strong> ট্যাবে গিয়ে নিজে টেস্ট করে দেখুন।
+                        </p>
+                    </div>
+
+                    <!-- Received Files List -->
+                    <div id="received-docs-list" class="hidden mt-4 grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- 2. CUSTOMER MOBILE VIEW (UPLOAD, PAYMENT & GOOGLE REVIEW)             -->
+    <!-- ===================================================================== -->
+    <main id="customer-mobile-view" class="hidden max-w-lg mx-auto px-4 py-6">
+        <div class="bg-white rounded-3xl border border-slate-200 shadow-lg overflow-hidden">
+            
+            <!-- Mobile Header Banner -->
+            <div class="bg-gradient-to-r from-blue-600 to-indigo-700 p-6 text-white text-center">
+                <span class="inline-block px-3 py-1 bg-white/15 backdrop-blur-xs rounded-full text-[11px] font-bold tracking-wide uppercase mb-2">
+                    NARUR CYBERCAFE / Sp Enterprise
+                </span>
+                <h2 class="text-xl sm:text-2xl font-bold bengali">দোকানে ডকুমেন্ট পাঠান</h2>
+                <p class="text-xs text-blue-100 mt-1 bengali">কোনো লগইন বা অ্যাপ ছাড়াই সরাসরি ফাইল ও পেমেন্ট পাঠান</p>
+                
+                <!-- Live Server Connection Pill -->
+                <div id="mobile-conn-pill" class="mt-3 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/20 border border-amber-300/40 text-amber-100 text-xs font-semibold bengali">
+                    <span id="mobile-conn-dot" class="w-2 h-2 rounded-full bg-amber-300 animate-ping"></span>
+                    <span id="mobile-conn-text">সার্ভারের সাথে যুক্ত হচ্ছে...</span>
+                </div>
+            </div>
+
+            <!-- Upload Form Body -->
+            <div class="p-5 sm:p-6">
+                <form id="customer-upload-form" class="space-y-4">
+                    
+                    <!-- Customer Name -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5 bengali">আপনার নাম (Customer Name)</label>
+                        <input type="text" id="customer-name-input" placeholder="যেমন: রাহুল দাস (না লিখলেও চলবে)" 
+                            class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none bengali">
+                    </div>
+
+                    <!-- Print / Service Note -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5 bengali">কাজের বিবরণ (Print / Xerox / Online Form)</label>
+                        <input type="text" id="customer-note-input" placeholder="যেমন: ২ কপি কালার প্রিন্ট, আধার কার্ড..." 
+                            class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none bengali">
+                    </div>
+
+                    <!-- File Dropzone / Picker -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5 bengali">ডকুমেন্ট বা ছবি সিলেক্ট করুন *</label>
+                        <label for="mobile-file-input" class="flex flex-col items-center justify-center border-2 border-dashed border-blue-300 bg-blue-50/50 hover:bg-blue-50 rounded-2xl p-6 cursor-pointer transition text-center">
+                            <div class="w-12 h-12 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mb-2">
+                                <i data-lucide="file-plus-2" class="w-6 h-6"></i>
+                            </div>
+                            <span class="text-sm font-bold text-blue-700 bengali">গ্যালারি বা ফাইল থেকে বেছে নিন</span>
+                            <span class="text-[11px] text-slate-500 mt-0.5">Photo (JPG/PNG), PDF, Word (Max 15MB)</span>
+                            <input type="file" id="mobile-file-input" multiple accept="image/*,.pdf,.doc,.docx" class="hidden">
+                        </label>
+
+                        <!-- Selected Files Preview -->
+                        <div id="selected-files-list" class="hidden mt-3 space-y-2"></div>
+                    </div>
+
+                    <!-- Payment Method Selection (Cash vs Online UPI) -->
+                    <div class="pt-2 border-t border-slate-100">
+                        <label class="block text-xs font-bold text-slate-700 mb-2 bengali">পেমেন্ট মাধ্যম বেছে নিন (Payment Option)</label>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button type="button" id="pay-cash-btn" onclick="selectCustomerPayment('cash')" 
+                                class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-800 font-bold text-xs transition bengali">
+                                <i data-lucide="banknote" class="w-4 h-4"></i>
+                                <span>Cash (নগদ টাকা)</span>
+                            </button>
+                            <button type="button" id="pay-online-btn" onclick="selectCustomerPayment('online')" 
+                                class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 font-bold text-xs transition bengali">
+                                <i data-lucide="qr-code" class="w-4 h-4"></i>
+                                <span>Online (UPI / QR)</span>
+                            </button>
+                        </div>
+
+                        <!-- Online UPI Payment Box (Shown when Online is selected) -->
+                        <div id="customer-upi-box" class="hidden mt-3 p-4 rounded-2xl bg-purple-50 border border-purple-200 text-center space-y-2.5">
+                            <p class="text-xs font-bold text-purple-900 bengali">স্ক্যান করে বা UPI অ্যাপ দিয়ে পেমেন্ট করুন</p>
+                            <div id="customer-upi-qr" class="mx-auto w-36 h-36 bg-white p-2 rounded-xl border border-purple-200 flex items-center justify-center"></div>
+                            <div class="flex items-center justify-center gap-2">
+                                <p id="customer-upi-id-label" class="text-xs font-mono font-bold text-purple-800">UPI: Q768639408@ybl</p>
+                                <button type="button" onclick="copyCustomerUpi()" class="px-2 py-0.5 bg-purple-200 hover:bg-purple-300 text-purple-900 rounded-md text-[10px] font-bold">Copy</button>
+                            </div>
+                            <button type="button" onclick="openUpiApp()" class="w-full py-2.5 px-4 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-xs transition bengali">
+                                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                                <span>GPay / PhonePe / Paytm খুলুন</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Upload Progress Bar -->
+                    <div id="upload-progress-wrap" class="hidden space-y-1.5">
+                        <div class="flex justify-between text-xs font-semibold text-blue-700 bengali">
+                            <span id="upload-status-text">ডকুমেন্ট পাঠানো হচ্ছে...</span>
+                            <span id="upload-percent-text">0%</span>
+                        </div>
+                        <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+                            <div id="upload-progress-bar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-200" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" id="send-to-pc-btn" class="w-full py-3.5 px-6 bg-gradient-to-r from-blue-600 to-indigo-700 hover:from-blue-700 hover:to-indigo-800 text-white font-bold rounded-2xl text-sm sm:text-base shadow-md flex items-center justify-center gap-2 transition bengali">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                        <span>PC-তে ডকুমেন্ট পাঠান (Send to PC)</span>
+                    </button>
+                </form>
+
+                <!-- Upload Success & Google Maps Customer Review Screen -->
                 <div id="upload-success" class="hidden text-center py-6 space-y-4">
                     <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
                         <i data-lucide="check-circle-2" class="w-9 h-9"></i>
@@ -54,70 +382,886 @@
                         </a>
                     </div>
 
-                    <button id="send-more-btn" class="px-6 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-sm transition bengali">
+                    <button id="send-more-btn" type="button" onclick="resetCustomerForm()" class="px-6 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-sm transition bengali">
                         আরও ডকুমেন্ট পাঠান
                     </button>
                 </div>
             </div>
         </div>
     </main>
-<!-- ... existing code ... -->
-        window.saveShopUpiId = function() {
-            const input = document.getElementById('shop-upi-input');
-            if (!input) return;
-            shopUpiId = input.value.trim();
-            try { localStorage.setItem('narur_shop_upi', shopUpiId); } catch (e) {}
-            if (typeof updateUpiDisplayUI === 'function') updateUpiDisplayUI();
-            if (typeof renderQRCodes === 'function') renderQRCodes();
-            if (typeof showToast === 'function') {
-                showToast(shopUpiId ? `UPI ID সেভ হয়েছে: ${shopUpiId}` : 'UPI ID মুছে ফেলা হয়েছে', 'success');
-            }
-        };
 
-        window.saveShopMapLink = function() {
-            const input = document.getElementById('shop-map-input');
-            if (!input) return;
-            shopMapLink = input.value.trim();
-            try { localStorage.setItem('narur_shop_map', shopMapLink); } catch (e) {}
-            if (typeof updateMapDisplayUI === 'function') updateMapDisplayUI();
-            if (typeof renderQRCodes === 'function') renderQRCodes();
-            if (typeof showToast === 'function') {
-                showToast(shopMapLink ? 'Google Maps ও রিভিউ লিঙ্ক সেভ হয়েছে!' : 'কাস্টম Map লিঙ্ক মুছে ফেলা হয়েছে', 'success');
-            }
-        };
-<!-- ... existing code ... -->
-        let incomingChunks = {}; // Reassembles multi-chunk payloads from mobile
-        let soundEnabled = true;
+    <!-- Document Preview Modal -->
+    <div id="preview-modal" class="hidden fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+                <h3 id="preview-modal-title" class="text-sm font-bold text-slate-800 truncate">Document Preview</h3>
+                <button onclick="closePreviewModal()" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="preview-modal-body" class="flex-1 overflow-auto p-4 bg-slate-100 flex items-center justify-center"></div>
+            <div class="px-5 py-3 border-t border-slate-200 flex justify-end gap-2 bg-white">
+                <button id="preview-print-btn" class="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold flex items-center gap-1.5">
+                    <i data-lucide="printer" class="w-4 h-4"></i> Print
+                </button>
+                <button id="preview-download-btn" class="px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-bold flex items-center gap-1.5">
+                    <i data-lucide="download" class="w-4 h-4"></i> Download
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Printable QR Poster Area (Hidden on Screen, Visible on Print) -->
+    <div id="print-poster-area" class="hidden text-center p-8">
+        <h1 class="text-3xl font-extrabold text-slate-900">NARUR CYBERCAFE / Sp Enterprise</h1>
+        <p class="text-lg text-slate-600 mt-1 bengali">মোবাইল থেকে সরাসরি ডকুমেন্ট ও পেমেন্ট পাঠাতে QR কোড স্ক্যান করুন</p>
+        <div id="poster-qr-container" class="my-8 p-6 border-4 border-slate-900 rounded-3xl inline-block"></div>
+        <p id="poster-session-label" class="text-base font-mono font-bold text-slate-700"></p>
+        <p class="text-sm text-slate-500 mt-2">Scan with Phone Camera / Google Lens • No App Required</p>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2 max-w-xs w-full pointer-events-none"></div>
+
+    <script>
+        // =========================================================================
+        // 1. GLOBAL STATE & DEFAULT SHOP CONFIGURATION
+        // =========================================================================
         const DEFAULT_SHOP_UPI = 'Q768639408@ybl';
         const DEFAULT_SHOP_MAP = 'https://maps.app.goo.gl/LrvUkp2TyBz2hUx16';
+
+        let currentMode = 'pc';
+        let sessionId = '';
         let shopUpiId = DEFAULT_SHOP_UPI;
         let shopMapLink = DEFAULT_SHOP_MAP;
-        let customerPaymentMethod = 'cash'; // 'cash' or 'online'
-<!-- ... existing code ... -->
-        function getCustomerUploadUrl() {
-            const baseUrl = window.location.href.split('?')[0].split('#')[0];
-            let url = `${baseUrl}?mode=upload&shop=narur&session=${encodeURIComponent(sessionId)}`;
-            if (shopUpiId) {
-                url += `&upi=${encodeURIComponent(shopUpiId)}`;
-            }
-            if (shopMapLink) {
-                url += `&map=${encodeURIComponent(shopMapLink)}`;
-            }
-            return url;
+        let customerPaymentMethod = 'cash';
+        let soundEnabled = true;
+
+        let receivedDocs = [];
+        let selectedFiles = [];
+        let incomingChunks = {};
+
+        let mqttClient = null;
+        let mqttConnected = false;
+        let isSandboxedPreview = false;
+
+        // =========================================================================
+        // 2. SHOP SETTINGS & PAYMENT HANDLERS
+        // =========================================================================
+        function saveShopUpiId() {
+            const input = document.getElementById('shop-upi-input');
+            const status = document.getElementById('upi-saved-status');
+            if (!input) return;
+            const val = input.value.trim() || DEFAULT_SHOP_UPI;
+            shopUpiId = val;
+            try { localStorage.setItem('narur_shop_upi', val); } catch (e) {}
+            if (status) status.textContent = `Active UPI: ${shopUpiId}`;
+            const label = document.getElementById('customer-upi-id-label');
+            if (label) label.textContent = `UPI: ${shopUpiId}`;
+            renderCustomerUpiQr();
+            showToast('দোকানের UPI ID সেভ হয়েছে!', 'success');
         }
 
-        function updateMapDisplayUI() {
+        function saveShopMapLink() {
             const input = document.getElementById('shop-map-input');
             const status = document.getElementById('map-saved-status');
-            const reviewBtn = document.getElementById('customer-review-link');
-            const activeUrl = shopMapLink || DEFAULT_SHOP_MAP;
+            if (!input) return;
+            const val = input.value.trim() || DEFAULT_SHOP_MAP;
+            shopMapLink = val;
+            try { localStorage.setItem('narur_shop_map', val); } catch (e) {}
+            const reviewLink = document.getElementById('customer-review-link');
+            if (reviewLink) reviewLink.href = shopMapLink;
+            if (status) status.textContent = 'Active: কাস্টমারের ফোনে আপনার দোকানের রিভিউ লিঙ্ক যাবে';
+            showToast('Google Maps রিভিউ লিঙ্ক সেভ হয়েছে!', 'success');
+        }
 
-            if (input && document.activeElement !== input) input.value = activeUrl;
-            if (status) {
-                status.textContent = 'Active: কাস্টমারের ফোনে আপনার দোকানের রিভিউ লিঙ্ক যাবে';
+        function selectCustomerPayment(method) {
+            customerPaymentMethod = method;
+            const cashBtn = document.getElementById('pay-cash-btn');
+            const onlineBtn = document.getElementById('pay-online-btn');
+            const upiBox = document.getElementById('customer-upi-box');
+
+            if (method === 'online') {
+                if (onlineBtn) onlineBtn.className = 'flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border-2 border-purple-600 bg-purple-50 text-purple-800 font-bold text-xs transition bengali';
+                if (cashBtn) cashBtn.className = 'flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 font-bold text-xs transition bengali';
+                if (upiBox) upiBox.classList.remove('hidden');
+                renderCustomerUpiQr();
+            } else {
+                if (cashBtn) cashBtn.className = 'flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-800 font-bold text-xs transition bengali';
+                if (onlineBtn) onlineBtn.className = 'flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 font-bold text-xs transition bengali';
+                if (upiBox) upiBox.classList.add('hidden');
             }
-            if (reviewBtn) {
-                reviewBtn.href = activeUrl;
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function renderCustomerUpiQr() {
+            const qrContainer = document.getElementById('customer-upi-qr');
+            if (!qrContainer || typeof QRCode === 'undefined') return;
+            qrContainer.innerHTML = '';
+            const upiUri = `upi://pay?pa=${encodeURIComponent(shopUpiId)}&pn=${encodeURIComponent('NARUR CYBERCAFE')}&cu=INR`;
+            new QRCode(qrContainer, {
+                text: upiUri,
+                width: 124,
+                height: 124,
+                colorDark: '#3b0764',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.M
+            });
+        }
+
+        function copyCustomerUpi() {
+            copyTextToClipboard(shopUpiId, `UPI ID কপি হয়েছে: ${shopUpiId}`);
+        }
+
+        function openUpiApp() {
+            const upiUri = `upi://pay?pa=${encodeURIComponent(shopUpiId)}&pn=${encodeURIComponent('NARUR CYBERCAFE')}&cu=INR`;
+            window.location.href = upiUri;
+            showToast('UPI অ্যাপ খোলা হচ্ছে... না খুললে QR স্ক্যান বা UPI ID কপি করুন।', 'info');
+        }
+
+        function updateDocPayment(docId, amountVal, togglePaid) {
+            const doc = receivedDocs.find(d => d.id === docId);
+            if (!doc) return;
+            if (amountVal !== null && amountVal !== undefined) {
+                doc.amount = Math.max(0, parseFloat(amountVal) || 0);
+            }
+            if (togglePaid) {
+                doc.paid = !doc.paid;
+            }
+            renderReceivedDocs();
+            updateEarningSummary();
+        }
+
+        // =========================================================================
+        // 3. SESSION, QR CODE GENERATION, COPY LINK & PRINT POSTER
+        // =========================================================================
+        function getBasePortalUrl() {
+            const href = window.location.href.split('?')[0].split('#')[0];
+            if (href.startsWith('http://') || href.startsWith('https://')) {
+                return href;
+            }
+            return 'https://chakdahademo-prog.github.io/SP-ENTERPRISE/';
+        }
+
+        function getCustomerUploadUrl() {
+            const base = getBasePortalUrl();
+            const sep = base.includes('?') ? '&' : '?';
+            return `${base}${sep}mode=customer&sid=${encodeURIComponent(sessionId)}`;
+        }
+
+        function renderQRCodes() {
+            const uploadUrl = getCustomerUploadUrl();
+            const shopQrEl = document.getElementById('shop-qr-container');
+            const posterQrEl = document.getElementById('poster-qr-container');
+            const sessionLabel = document.getElementById('session-id-display');
+            const posterLabel = document.getElementById('poster-session-label');
+
+            if (sessionLabel) sessionLabel.textContent = sessionId;
+            if (posterLabel) posterLabel.textContent = `SHOP SESSION ID: ${sessionId}`;
+
+            if (typeof QRCode !== 'undefined') {
+                if (shopQrEl) {
+                    shopQrEl.innerHTML = '';
+                    new QRCode(shopQrEl, {
+                        text: uploadUrl,
+                        width: 192,
+                        height: 192,
+                        colorDark: '#0f172a',
+                        colorLight: '#ffffff',
+                        correctLevel: QRCode.CorrectLevel.M
+                    });
+                }
+                if (posterQrEl) {
+                    posterQrEl.innerHTML = '';
+                    new QRCode(posterQrEl, {
+                        text: uploadUrl,
+                        width: 280,
+                        height: 280,
+                        colorDark: '#0f172a',
+                        colorLight: '#ffffff',
+                        correctLevel: QRCode.CorrectLevel.M
+                    });
+                }
             }
         }
-<!-- ... existing code ... -->
+
+        function regenerateSession() {
+            const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
+            sessionId = `NARUR-${rand}`;
+            try { localStorage.setItem('narur_session_id', sessionId); } catch (e) {}
+            renderQRCodes();
+            initCloudRelayEngine();
+            showToast(`নতুন Session ID তৈরি হয়েছে: ${sessionId}`, 'info');
+        }
+
+        function copyTextToClipboard(text, successMsg) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg, 'success');
+            } catch (err) {
+                showToast('কপি করা যায়নি, ম্যানুয়ালি কপি করুন।', 'error');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function copyUploadLink() {
+            const url = getCustomerUploadUrl();
+            copyTextToClipboard(url, 'কাস্টমার আপলোড লিঙ্ক কপি হয়েছে!');
+        }
+
+        function printPoster() {
+            renderQRCodes();
+            setTimeout(() => window.print(), 200);
+        }
+
+        // =========================================================================
+        // 4. MODE SWITCHING & WINDOW INITIALIZATION
+        // =========================================================================
+        function switchMode(mode) {
+            currentMode = mode;
+            const pcView = document.getElementById('pc-dashboard-view');
+            const custView = document.getElementById('customer-mobile-view');
+            const pcBtn = document.getElementById('tab-pc-btn');
+            const custBtn = document.getElementById('tab-customer-btn');
+
+            if (mode === 'customer') {
+                if (pcView) pcView.classList.add('hidden');
+                if (custView) custView.classList.remove('hidden');
+                if (custBtn) custBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-xs transition';
+                if (pcBtn) pcBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+            } else {
+                if (custView) custView.classList.add('hidden');
+                if (pcView) pcView.classList.remove('hidden');
+                if (pcBtn) pcBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-700 shadow-xs transition';
+                if (custBtn) custBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+            }
+            if (window.lucide) lucide.createIcons();
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            const urlMode = params.get('mode');
+            const urlSid = params.get('sid');
+
+            try {
+                const savedUpi = localStorage.getItem('narur_shop_upi');
+                if (savedUpi) shopUpiId = savedUpi;
+                const savedMap = localStorage.getItem('narur_shop_map');
+                if (savedMap) shopMapLink = savedMap;
+            } catch (e) {}
+
+            const upiInput = document.getElementById('shop-upi-input');
+            if (upiInput) upiInput.value = shopUpiId;
+            const upiStatus = document.getElementById('upi-saved-status');
+            if (upiStatus) upiStatus.textContent = `Active UPI: ${shopUpiId}`;
+            const custUpiLabel = document.getElementById('customer-upi-id-label');
+            if (custUpiLabel) custUpiLabel.textContent = `UPI: ${shopUpiId}`;
+
+            const mapInput = document.getElementById('shop-map-input');
+            if (mapInput) mapInput.value = shopMapLink;
+            const reviewLink = document.getElementById('customer-review-link');
+            if (reviewLink) reviewLink.href = shopMapLink;
+
+            if (urlSid) {
+                sessionId = urlSid;
+            } else {
+                try {
+                    sessionId = localStorage.getItem('narur_session_id') || '';
+                } catch (e) {}
+                if (!sessionId) {
+                    const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
+                    sessionId = `NARUR-${rand}`;
+                    try { localStorage.setItem('narur_session_id', sessionId); } catch (e) {}
+                }
+            }
+
+            renderQRCodes();
+            setupMobileFileListeners();
+            initCloudRelayEngine();
+
+            if (urlMode === 'customer') {
+                switchMode('customer');
+            } else {
+                switchMode('pc');
+            }
+            if (window.lucide) lucide.createIcons();
+        });
+
+        // =========================================================================
+        // 5. DUAL-BROKER CLOUD RELAY + CHUNKED TRANSFER ENGINE
+        // =========================================================================
+        function initCloudRelayEngine() {
+            if (mqttClient) {
+                try { mqttClient.end(true); } catch (e) {}
+            }
+
+            // Detect restricted Canvas/iframe preview environments where external WebSockets are blocked
+            const proto = window.location.protocol;
+            const host = window.location.hostname;
+            if (proto === 'about:' || proto === 'blob:' || proto === 'data:' || !host || host.includes('usercontent') || host.includes('webcontainer')) {
+                isSandboxedPreview = true;
+                mqttConnected = false;
+                updateConnectionUI(false, true);
+                return;
+            }
+
+            const brokers = [
+                'wss://broker.emqx.io:8084/mqtt',
+                'wss://broker.hivemq.com:8884/mqtt'
+            ];
+            let brokerIdx = 0;
+
+            function connectBroker(url) {
+                if (!window.mqtt) return;
+                const clientId = 'narur_' + Math.random().toString(16).substring(2, 10);
+                try {
+                    mqttClient = mqtt.connect(url, {
+                        clientId: clientId,
+                        clean: true,
+                        connectTimeout: 8000,
+                        reconnectPeriod: 3000
+                    });
+                } catch (secErr) {
+                    isSandboxedPreview = true;
+                    mqttConnected = false;
+                    updateConnectionUI(false, true);
+                    return;
+                }
+
+                const topic = `narur_cybercafe/v2/${sessionId}/docs`;
+
+                mqttClient.on('connect', () => {
+                    mqttConnected = true;
+                    updateConnectionUI(true, false);
+                    mqttClient.subscribe(topic, { qos: 1 });
+                });
+
+                mqttClient.on('message', (t, message) => {
+                    try {
+                        const payload = JSON.parse(message.toString());
+                        handleIncomingPayload(payload);
+                    } catch (err) {
+                        console.error('Payload parse error:', err);
+                    }
+                });
+
+                mqttClient.on('error', () => {
+                    mqttConnected = false;
+                    if (brokerIdx + 1 < brokers.length) {
+                        brokerIdx++;
+                        try { mqttClient.end(true); } catch (e) {}
+                        connectBroker(brokers[brokerIdx]);
+                    }
+                });
+
+                mqttClient.on('offline', () => {
+                    mqttConnected = false;
+                    updateConnectionUI(false, false);
+                });
+            }
+
+            connectBroker(brokers[0]);
+        }
+
+        function updateConnectionUI(isConnected, sandboxMode = false) {
+            const dot = document.getElementById('receiver-dot');
+            const badgeText = document.getElementById('receiver-badge-text');
+            const banner = document.getElementById('connection-banner');
+
+            if (sandboxMode) {
+                if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-blue-500';
+                if (badgeText) badgeText.textContent = 'CANVAS PREVIEW MODE';
+                if (banner) {
+                    banner.className = 'mt-4 px-4 py-2.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 text-xs font-medium flex items-center gap-2 bengali';
+                    banner.innerHTML = `<i data-lucide="info" class="w-4 h-4 text-blue-600 shrink-0"></i><span>Canvas প্রিভিউ মোড: এখানে <strong>Customer View</strong> ট্যাবে টেস্ট করতে পারবেন। মোবাইল থেকে QR স্ক্যান করতে কোডটি GitHub Pages-এ আপডেট করুন।</span>`;
+                }
+            } else if (isConnected) {
+                if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+                if (badgeText) badgeText.textContent = 'LIVE SHOP RECEIVER';
+                if (banner) {
+                    banner.className = 'mt-4 px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center gap-2 bengali';
+                    banner.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0"></i><span>Live Cloud + Chunked Receiver Active! মোবাইল ডেটা বা Wi-Fi থেকে স্ক্যান করলেই ফাইল চলে আসবে।</span>`;
+                }
+            } else {
+                if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
+                if (badgeText) badgeText.textContent = 'RECONNECTING...';
+            }
+
+            const mobPill = document.getElementById('mobile-conn-pill');
+            const mobDot = document.getElementById('mobile-conn-dot');
+            const mobText = document.getElementById('mobile-conn-text');
+
+            if (sandboxMode) {
+                if (mobPill) mobPill.className = 'mt-3 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-blue-500/25 border border-blue-300/50 text-white text-xs font-semibold bengali';
+                if (mobDot) mobDot.className = 'w-2 h-2 rounded-full bg-blue-300';
+                if (mobText) mobText.textContent = '✓ লোকাল টেস্ট মোড সক্রিয়';
+            } else if (isConnected) {
+                if (mobPill) mobPill.className = 'mt-3 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/25 border border-emerald-300/50 text-white text-xs font-semibold bengali';
+                if (mobDot) mobDot.className = 'w-2 h-2 rounded-full bg-emerald-300';
+                if (mobText) mobText.textContent = '✓ দোকানের PC-র সাথে যুক্ত আছে';
+            } else {
+                if (mobPill) mobPill.className = 'mt-3 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/20 border border-amber-300/40 text-amber-100 text-xs font-semibold bengali';
+                if (mobDot) mobDot.className = 'w-2 h-2 rounded-full bg-amber-300 animate-ping';
+                if (mobText) mobText.textContent = 'সার্ভারের সাথে যুক্ত হচ্ছে...';
+            }
+            if (window.lucide) lucide.createIcons();
+        }
+
+        // =========================================================================
+        // 6. MOBILE FILE SELECTION & CHUNKED SENDING
+        // =========================================================================
+        function setupMobileFileListeners() {
+            const fileInput = document.getElementById('mobile-file-input');
+            const uploadForm = document.getElementById('customer-upload-form');
+
+            if (fileInput) {
+                fileInput.addEventListener('change', (e) => {
+                    const files = Array.from(e.target.files || []);
+                    if (!files.length) return;
+                    selectedFiles = [...selectedFiles, ...files];
+                    renderSelectedFilesList();
+                });
+            }
+
+            if (uploadForm) {
+                uploadForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    if (selectedFiles.length === 0) {
+                        showToast('অনুগ্রহ করে অন্তত একটি ছবি বা ফাইল সিলেক্ট করুন!', 'error');
+                        return;
+                    }
+
+                    const sendBtn = document.getElementById('send-to-pc-btn');
+                    const progressWrap = document.getElementById('upload-progress-wrap');
+                    const progressBar = document.getElementById('upload-progress-bar');
+                    const progressPercent = document.getElementById('upload-percent-text');
+                    const statusText = document.getElementById('upload-status-text');
+
+                    sendBtn.disabled = true;
+                    sendBtn.classList.add('opacity-60', 'cursor-not-allowed');
+                    progressWrap.classList.remove('hidden');
+
+                    if (!isSandboxedPreview) {
+                        let waitCount = 0;
+                        while (!mqttConnected && waitCount < 12) {
+                            statusText.textContent = 'সার্ভারের সাথে সংযোগ করা হচ্ছে...';
+                            await new Promise(r => setTimeout(r, 500));
+                            waitCount++;
+                        }
+                    }
+
+                    const customerName = document.getElementById('customer-name-input').value.trim() || 'Walk-in Customer';
+                    const customerNote = document.getElementById('customer-note-input').value.trim() || '';
+                    const topic = `narur_cybercafe/v2/${sessionId}/docs`;
+
+                    try {
+                        for (let fIdx = 0; fIdx < selectedFiles.length; fIdx++) {
+                            const file = selectedFiles[fIdx];
+                            statusText.textContent = `পাঠানো হচ্ছে (${fIdx + 1}/${selectedFiles.length}): ${file.name}`;
+                            
+                            const dataUrl = await readFileAsDataURL(file);
+                            const fileTransferId = 'doc_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
+                            
+                            const CHUNK_SIZE = 28000;
+                            const totalChunks = Math.ceil(dataUrl.length / CHUNK_SIZE);
+
+                            for (let c = 0; c < totalChunks; c++) {
+                                const chunkData = dataUrl.slice(c * CHUNK_SIZE, (c + 1) * CHUNK_SIZE);
+                                const packet = {
+                                    transferId: fileTransferId,
+                                    chunkIndex: c,
+                                    totalChunks: totalChunks,
+                                    name: file.name,
+                                    type: file.type || 'application/octet-stream',
+                                    size: file.size,
+                                    customerName: customerName,
+                                    note: customerNote,
+                                    paymentMethod: customerPaymentMethod,
+                                    timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                                    data: chunkData
+                                };
+
+                                if (mqttClient && mqttConnected) {
+                                    mqttClient.publish(topic, JSON.stringify(packet), { qos: 1 });
+                                } else {
+                                    handleIncomingPayload(packet);
+                                }
+
+                                const overallPct = Math.round(((fIdx + (c + 1) / totalChunks) / selectedFiles.length) * 100);
+                                progressBar.style.width = `${overallPct}%`;
+                                progressPercent.textContent = `${overallPct}%`;
+
+                                await new Promise(r => setTimeout(r, 45));
+                            }
+                        }
+
+                        document.getElementById('customer-upload-form').classList.add('hidden');
+                        document.getElementById('upload-success').classList.remove('hidden');
+                        if (window.lucide) lucide.createIcons();
+                        showToast('ডকুমেন্ট সফলভাবে PC-তে পাঠানো হয়েছে!', 'success');
+
+                    } catch (err) {
+                        console.error(err);
+                        showToast('আপলোড করতে সমস্যা হয়েছে, আবার চেষ্টা করুন।', 'error');
+                    } finally {
+                        sendBtn.disabled = false;
+                        sendBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+                    }
+                });
+            }
+        }
+
+        function readFileAsDataURL(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function renderSelectedFilesList() {
+            const listEl = document.getElementById('selected-files-list');
+            if (!listEl) return;
+            if (selectedFiles.length === 0) {
+                listEl.classList.add('hidden');
+                listEl.innerHTML = '';
+                return;
+            }
+            listEl.classList.remove('hidden');
+            listEl.innerHTML = selectedFiles.map((f, idx) => `
+                <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
+                    <div class="flex items-center gap-2 truncate">
+                        <i data-lucide="file-check" class="w-4 h-4 text-blue-600 shrink-0"></i>
+                        <span class="font-semibold text-slate-800 truncate">${escapeHtml(f.name)}</span>
+                        <span class="text-slate-400 shrink-0">(${formatBytes(f.size)})</span>
+                    </div>
+                    <button type="button" onclick="removeSelectedFile(${idx})" class="text-rose-500 hover:text-rose-700 p-1">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            `).join('');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function removeSelectedFile(idx) {
+            selectedFiles.splice(idx, 1);
+            renderSelectedFilesList();
+        }
+
+        function resetCustomerForm() {
+            selectedFiles = [];
+            renderSelectedFilesList();
+            document.getElementById('mobile-file-input').value = '';
+            document.getElementById('upload-progress-wrap').classList.add('hidden');
+            document.getElementById('upload-progress-bar').style.width = '0%';
+            document.getElementById('upload-success').classList.add('hidden');
+            document.getElementById('customer-upload-form').classList.remove('hidden');
+        }
+
+        // =========================================================================
+        // 7. PC DASHBOARD RECEIVER & DOCUMENT BILLING RENDERER
+        // =========================================================================
+        function handleIncomingPayload(packet) {
+            if (!packet || !packet.transferId) return;
+            if (receivedDocs.some(d => d.id === packet.transferId)) return;
+
+            if (!incomingChunks[packet.transferId]) {
+                incomingChunks[packet.transferId] = {
+                    meta: packet,
+                    chunks: new Array(packet.totalChunks),
+                    receivedCount: 0
+                };
+            }
+
+            const entry = incomingChunks[packet.transferId];
+            if (!entry.chunks[packet.chunkIndex]) {
+                entry.chunks[packet.chunkIndex] = packet.data;
+                entry.receivedCount++;
+            }
+
+            if (entry.receivedCount === packet.totalChunks) {
+                const fullDataUrl = entry.chunks.join('');
+                delete incomingChunks[packet.transferId];
+
+                const newDoc = {
+                    id: packet.transferId,
+                    name: packet.name,
+                    type: packet.type,
+                    size: packet.size,
+                    customerName: packet.customerName || 'Walk-in Customer',
+                    note: packet.note || '',
+                    paymentMethod: packet.paymentMethod || 'cash',
+                    timestamp: packet.timestamp || new Date().toLocaleTimeString(),
+                    dataUrl: fullDataUrl,
+                    amount: 0,
+                    paid: false
+                };
+
+                receivedDocs.unshift(newDoc);
+                renderReceivedDocs();
+                updateEarningSummary();
+                playNotificationBeep();
+                showToast(`নতুন ডকুমেন্ট এসেছে: ${newDoc.name}`, 'success');
+            }
+        }
+
+        function renderReceivedDocs() {
+            const emptyState = document.getElementById('empty-docs-state');
+            const listEl = document.getElementById('received-docs-list');
+            const countBadge = document.getElementById('file-count-badge');
+            const zipBtn = document.getElementById('download-all-btn');
+            const clearBtn = document.getElementById('clear-all-btn');
+
+            if (countBadge) countBadge.textContent = `${receivedDocs.length} File${receivedDocs.length === 1 ? '' : 's'}`;
+
+            if (receivedDocs.length === 0) {
+                emptyState.classList.remove('hidden');
+                listEl.classList.add('hidden');
+                zipBtn.classList.add('hidden');
+                clearBtn.classList.add('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            listEl.classList.remove('hidden');
+            zipBtn.classList.remove('hidden');
+            zipBtn.classList.add('flex');
+            clearBtn.classList.remove('hidden');
+            clearBtn.classList.add('flex');
+
+            listEl.innerHTML = receivedDocs.map(doc => {
+                const isImage = doc.type.startsWith('image/');
+                const payBadge = doc.paymentMethod === 'online'
+                    ? `<span class="px-2 py-0.5 rounded-md bg-purple-100 text-purple-700 font-bold text-[10px]">ONLINE (UPI)</span>`
+                    : `<span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700 font-bold text-[10px]">CASH</span>`;
+
+                return `
+                <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/70 hover:bg-white transition shadow-xs flex flex-col justify-between gap-3">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="text-xs font-bold text-slate-800 truncate">${escapeHtml(doc.customerName)}</span>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                ${payBadge}
+                                <span class="text-[10px] text-slate-400">${doc.timestamp}</span>
+                            </div>
+                        </div>
+
+                        <div onclick="openPreviewModal('${doc.id}')" class="cursor-pointer group relative rounded-xl overflow-hidden bg-white border border-slate-200 h-32 flex items-center justify-center mb-2.5">
+                            ${isImage 
+                                ? `<img src="${doc.dataUrl}" alt="${escapeHtml(doc.name)}" class="w-full h-full object-contain group-hover:scale-105 transition">`
+                                : `<div class="text-center p-3">
+                                     <i data-lucide="file-text" class="w-10 h-10 text-blue-600 mx-auto mb-1"></i>
+                                     <span class="text-[11px] font-bold text-slate-600 uppercase">${doc.name.split('.').pop()}</span>
+                                   </div>`
+                            }
+                            <div class="absolute inset-0 bg-slate-900/0 group-hover:bg-slate-900/20 flex items-center justify-center transition">
+                                <span class="opacity-0 group-hover:opacity-100 bg-white/95 text-slate-900 px-3 py-1 rounded-lg text-xs font-bold shadow-sm">Preview</span>
+                            </div>
+                        </div>
+
+                        <p class="text-xs font-bold text-slate-800 truncate" title="${escapeHtml(doc.name)}">${escapeHtml(doc.name)}</p>
+                        <p class="text-[11px] text-slate-500 mt-0.5">${formatBytes(doc.size)} ${doc.note ? `• <span class="text-blue-600 font-medium">${escapeHtml(doc.note)}</span>` : ''}</p>
+                    </div>
+
+                    <div class="pt-2.5 border-t border-slate-200 space-y-2">
+                        <div class="flex items-center gap-1.5">
+                            <div class="relative flex-1">
+                                <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">₹</span>
+                                <input type="number" min="0" value="${doc.amount || ''}" placeholder="Amt"
+                                    onchange="updateDocPayment('${doc.id}', this.value, false)"
+                                    class="w-full pl-6 pr-2 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-800 outline-none focus:border-blue-500">
+                            </div>
+                            <button type="button" onclick="updateDocPayment('${doc.id}', null, true)"
+                                class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition ${doc.paid ? 'bg-emerald-600 text-white' : 'bg-amber-100 text-amber-800 hover:bg-amber-200'}">
+                                ${doc.paid ? '✓ PAID' : 'Unpaid'}
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button onclick="printSingleDoc('${doc.id}')" class="flex items-center justify-center gap-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-[11px] font-semibold transition">
+                                <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print
+                            </button>
+                            <button onclick="downloadSingleDoc('${doc.id}')" class="flex items-center justify-center gap-1 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-[11px] font-semibold transition">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i> Save
+                            </button>
+                            <button onclick="deleteSingleDoc('${doc.id}')" class="flex items-center justify-center gap-1 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg text-[11px] font-semibold transition">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Del
+                            </button>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function updateEarningSummary() {
+            let cashTotal = 0;
+            let onlineTotal = 0;
+            receivedDocs.forEach(d => {
+                if (d.paid && d.amount > 0) {
+                    if (d.paymentMethod === 'online') onlineTotal += d.amount;
+                    else cashTotal += d.amount;
+                }
+            });
+            document.getElementById('total-cash-amount').textContent = `₹${cashTotal}`;
+            document.getElementById('total-online-amount').textContent = `₹${onlineTotal}`;
+            document.getElementById('total-paid-amount').textContent = `₹${cashTotal + onlineTotal}`;
+        }
+
+        // =========================================================================
+        // 8. DOCUMENT ACTIONS (PRINT, DOWNLOAD, ZIP, PREVIEW, DELETE)
+        // =========================================================================
+        function downloadSingleDoc(docId) {
+            const doc = receivedDocs.find(d => d.id === docId);
+            if (!doc) return;
+            const a = document.createElement('a');
+            a.href = doc.dataUrl;
+            a.download = doc.name;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        function printSingleDoc(docId) {
+            const doc = receivedDocs.find(d => d.id === docId);
+            if (!doc) return;
+            const win = window.open('', '_blank');
+            if (!win) {
+                showToast('পপ-আপ ব্লক করা আছে! দয়া করে এলাউ করুন।', 'error');
+                return;
+            }
+            if (doc.type.startsWith('image/')) {
+                win.document.write(`<html><body style="margin:0;display:flex;justify-content:center;align-items:center;"><img src="${doc.dataUrl}" style="max-width:100%;max-height:100vh;" onload="window.print();window.close();"></body></html>`);
+            } else {
+                win.document.write(`<html><body style="margin:0;"><iframe src="${doc.dataUrl}" style="width:100%;height:100vh;border:none;" onload="setTimeout(()=>{window.print();},500);"></iframe></body></html>`);
+            }
+            win.document.close();
+        }
+
+        function openPreviewModal(docId) {
+            const doc = receivedDocs.find(d => d.id === docId);
+            if (!doc) return;
+            document.getElementById('preview-modal-title').textContent = `${doc.name} (${doc.customerName})`;
+            const body = document.getElementById('preview-modal-body');
+            if (doc.type.startsWith('image/')) {
+                body.innerHTML = `<img src="${doc.dataUrl}" class="max-w-full max-h-[70vh] rounded-xl shadow-sm">`;
+            } else {
+                body.innerHTML = `<iframe src="${doc.dataUrl}" class="w-full h-[70vh] rounded-xl border-0 bg-white"></iframe>`;
+            }
+            document.getElementById('preview-print-btn').onclick = () => printSingleDoc(doc.id);
+            document.getElementById('preview-download-btn').onclick = () => downloadSingleDoc(doc.id);
+            document.getElementById('preview-modal').classList.remove('hidden');
+        }
+
+        function closePreviewModal() {
+            document.getElementById('preview-modal').classList.add('hidden');
+        }
+
+        function deleteSingleDoc(docId) {
+            receivedDocs = receivedDocs.filter(d => d.id !== docId);
+            renderReceivedDocs();
+            updateEarningSummary();
+        }
+
+        function clearAllDocuments() {
+            receivedDocs = [];
+            renderReceivedDocs();
+            updateEarningSummary();
+            showToast('সব ডকুমেন্ট ক্লিয়ার করা হয়েছে', 'info');
+        }
+
+        async function downloadAllZip() {
+            if (receivedDocs.length === 0 || !window.JSZip) return;
+            const zip = new JSZip();
+            receivedDocs.forEach((doc, i) => {
+                const base64Data = doc.dataUrl.split(',')[1];
+                zip.file(`${i + 1}_${doc.name}`, base64Data, { base64: true });
+            });
+            const blob = await zip.generateAsync({ type: 'blob' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `NARUR_CYBERCAFE_Docs_${sessionId}.zip`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // =========================================================================
+        // 9. SOUND & TOAST UTILITIES
+        // =========================================================================
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('sound-toggle-btn');
+            if (btn) {
+                btn.innerHTML = soundEnabled
+                    ? `<i data-lucide="volume-2" class="w-4 h-4"></i><span>Sound On</span>`
+                    : `<i data-lucide="volume-x" class="w-4 h-4"></i><span>Muted</span>`;
+                btn.className = soundEnabled
+                    ? 'hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition'
+                    : 'hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200 transition';
+                if (window.lucide) lucide.createIcons();
+            }
+        }
+
+        function playNotificationBeep() {
+            if (!soundEnabled) return;
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.15);
+                gain.gain.setValueAtTime(0.15, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.35);
+            } catch (e) {}
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-slate-800 text-white'
+            };
+            const toast = document.createElement('div');
+            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-2xl shadow-lg text-xs font-semibold bengali pointer-events-auto transition-all`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function formatBytes(bytes) {
+            if (!bytes) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[m]);
+        }
+    </script>
+</body>
+</html>
